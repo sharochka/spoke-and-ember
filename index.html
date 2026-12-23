@@ -1,0 +1,4982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spoke &amp; Ember v5 — Cozy Camping Sandbox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================================================
+       SPOKE & EMBER (v4) — Warm, Low-Contrast, Cozy Palette (Zero Flashing)
+       ========================================================================= */
+    :root {
+      --bg-deep: #1b241e;
+      --panel-bg: rgba(29, 39, 32, 0.90);
+      --panel-border: rgba(214, 200, 173, 0.22);
+      --text-main: #efe7d6;
+      --text-muted: #b7b09c;
+      --accent-amber: #d99552;
+      --accent-sage: #7ea37a;
+      --accent-water: #6f9fb0;
+      --btn-bg: rgba(45, 59, 49, 0.92);
+      --btn-hover: rgba(62, 81, 67, 0.96);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background-color: #4a6347;
+    }
+
+    /* Glassmorphic Cozy Panel */
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+    }
+
+    /* =========================================================================
+       TITLE SCREEN & CHARACTER SELECTION
+       ========================================================================= */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 35%, rgba(44, 62, 48, 0.88), rgba(20, 28, 22, 0.96));
+      overflow-y: auto;
+    }
+
+    .title-card {
+      width: 100%;
+      max-width: 780px;
+      padding: 28px 26px;
+      text-align: center;
+    }
+
+    .title-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .title-header h1 {
+      margin: 0;
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      font-weight: 700;
+      color: #f5ebd6;
+      letter-spacing: 0.01em;
+    }
+
+    .version-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #1f2821;
+      background: var(--accent-amber);
+      border-radius: 999px;
+    }
+
+    .title-subtitle {
+      margin: 0 auto 22px;
+      max-width: 560px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 680px) {
+      .char-grid {
+        grid-template-columns: 1fr;
+      }
+      .title-card {
+        padding: 20px 16px;
+      }
+    }
+
+    .char-card {
+      background: rgba(39, 52, 43, 0.75);
+      border: 2px solid rgba(214, 200, 173, 0.18);
+      border-radius: var(--radius-md);
+      padding: 14px 12px;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .char-card:hover {
+      background: rgba(50, 67, 55, 0.85);
+      transform: translateY(-2px);
+    }
+
+    .char-card.selected {
+      border-color: var(--accent-amber);
+      background: rgba(65, 80, 63, 0.92);
+      box-shadow: 0 0 0 2px rgba(217, 149, 82, 0.25);
+    }
+
+    .char-preview {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: rgba(24, 34, 27, 0.65);
+      border: 1px solid rgba(214, 200, 173, 0.18);
+    }
+
+    .char-name {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .char-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .primary-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, #df9c59, #c47d3b);
+      color: #1c221d;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .secondary-btn {
+      padding: 12px 22px;
+      border: 1px solid rgba(214, 200, 173, 0.3);
+      border-radius: var(--radius-md);
+      background: rgba(52, 70, 57, 0.88);
+      color: var(--text-main);
+      font-size: 0.96rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.14s ease, transform 0.14s ease;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(68, 90, 74, 0.95);
+      transform: translateY(-1px);
+    }
+
+    .save-meta {
+      font-size: 0.8rem;
+      color: var(--accent-sage);
+      min-height: 18px;
+    }
+
+    .controls-hint {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* =========================================================================
+       IN-GAME HUD (TOP BAR, BOTTOM ACTION BAR, TOUCH CONTROLS)
+       ========================================================================= */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: none;
+    }
+
+    .top-bar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      color: var(--text-main);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meter-bar {
+      width: 58px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .fill-warmth { background: #d99552; }
+    .fill-battery { background: #84b37e; }
+
+    .hud-btn {
+      padding: 7px 11px;
+      background: var(--btn-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.14s ease;
+    }
+
+    .hud-btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .vol-slider {
+      width: 68px;
+      accent-color: var(--accent-amber);
+      cursor: pointer;
+    }
+
+    /* Inventory Strip */
+    .inv-strip {
+      position: absolute;
+      top: 64px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .inv-chip {
+      padding: 5px 10px;
+      background: rgba(27, 36, 30, 0.82);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      font-size: 0.8rem;
+      color: var(--text-main);
+    }
+
+    /* Bottom Action Bar */
+    .action-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      max-width: calc(100% - 24px);
+      pointer-events: auto;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, rgba(49, 64, 53, 0.95), rgba(34, 46, 38, 0.95));
+      border: 1px solid rgba(214, 200, 173, 0.28);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.3);
+      transition: transform 0.12s ease, background 0.14s ease;
+    }
+
+    .action-btn:hover {
+      background: linear-gradient(180deg, rgba(64, 83, 69, 0.98), rgba(45, 60, 50, 0.98));
+      transform: translateY(-1px);
+    }
+
+    .action-btn:active {
+      transform: translateY(1px);
+    }
+
+    .key-hint {
+      font-size: 0.72rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-muted);
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      top: 112px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 35;
+      padding: 10px 18px;
+      background: rgba(27, 36, 30, 0.94);
+      border: 1px solid rgba(217, 149, 82, 0.45);
+      border-radius: 999px;
+      color: #f6ecd9;
+      font-size: 0.88rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile Touch D-Pad (shown on touch/small screens) */
+    #touch-pad {
+      position: fixed;
+      bottom: 84px;
+      left: 16px;
+      z-index: 25;
+      display: none;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(3, 46px);
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    @media (hover: none) and (pointer: coarse), (max-width: 720px) {
+      #touch-pad {
+        display: grid;
+      }
+      .inv-strip {
+        top: 108px;
+      }
+    }
+
+    .dpad-btn {
+      background: rgba(34, 46, 38, 0.78);
+      border: 1px solid rgba(214, 200, 173, 0.28);
+      border-radius: 10px;
+      color: var(--text-main);
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .dpad-btn:active {
+      background: rgba(84, 110, 88, 0.9);
+    }
+
+    /* =========================================================================
+       MODALS (COOKING, JOURNAL, PAUSE)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 22, 17, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      padding: 22px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.35rem;
+      color: #f5ebd6;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: 1px solid var(--panel-border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    .close-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .recipe-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .recipe-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: rgba(41, 55, 45, 0.75);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-md);
+    }
+
+    .recipe-title {
+      font-weight: 600;
+      font-size: 0.94rem;
+      color: var(--text-main);
+    }
+
+    .recipe-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .recipe-card button {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent-amber);
+      color: #1c221d;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .recipe-card button:disabled {
+      background: rgba(140, 145, 136, 0.3);
+      color: rgba(239, 231, 214, 0.45);
+      cursor: not-allowed;
+    }
+
+    .journal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .journal-stat {
+      background: rgba(41, 55, 45, 0.7);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .journal-stat .val {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.25rem;
+      color: var(--accent-amber);
+    }
+
+    .journal-stat .lbl {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .journal-notes {
+      background: rgba(34, 46, 38, 0.72);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--text-main);
+    }
+
+    .pause-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Toast Banner -->
+  <div id="toast"></div>
+
+  <!-- Title & Character Select Screen -->
+  <div id="title-overlay">
+    <div class="panel title-card">
+      <div class="title-header">
+        <h1>Spoke &amp; Ember</h1>
+        <span class="version-badge">v5</span>
+      </div>
+      <p class="title-subtitle">
+        No timers, no finish line. Pack your tent on the e-bike trailer, roll through quiet woods and lakeshores, fish, set a snare, cook over the embers, and maybe make a feline friend.
+      </p>
+
+      <div class="char-grid">
+        <div class="char-card selected" id="card-dude" onclick="selectCharacter('dude')">
+          <canvas class="char-preview" id="preview-dude" width="68" height="68"></canvas>
+          <div class="char-name">Dude</div>
+          <div class="char-desc">Flannel, knit beanie, and a trusty camp mug.</div>
+        </div>
+        <div class="char-card" id="card-dudette" onclick="selectCharacter('dudette')">
+          <canvas class="char-preview" id="preview-dudette" width="68" height="68"></canvas>
+          <div class="char-name">Dudette</div>
+          <div class="char-desc">Forest parka, warm scarf, and an eye for good trails.</div>
+        </div>
+        <div class="char-card" id="card-glorious" onclick="selectCharacter('glorious')">
+          <canvas class="char-preview" id="preview-glorious" width="68" height="68"></canvas>
+          <div class="char-name">Too Glorious to Be Classified</div>
+          <div class="char-desc">Layered trail poncho, bright bandana, boundless vibes.</div>
+        </div>
+      </div>
+
+      <div class="title-actions">
+        <button class="primary-btn" id="btn-continue" onclick="continueSavedGame()" style="display:none;">
+          🔥 Continue Saved Camp
+        </button>
+        <button class="primary-btn" id="btn-start-new" onclick="startNewGame()">
+          🚲 Start New Camp
+        </button>
+      </div>
+      <div class="save-meta" id="save-meta"></div>
+
+      <div class="controls-hint">
+        <strong>Move / Steer:</strong> WASD or Arrow Keys &nbsp;•&nbsp;
+        <strong>E:</strong> Mount/Dismount E-Bike &nbsp;•&nbsp;
+        <strong>C:</strong> Pitch/Pack Camp &nbsp;•&nbsp;
+        <strong>F:</strong> Fish &nbsp;•&nbsp;
+        <strong>T:</strong> Trap &nbsp;•&nbsp;
+        <strong>R:</strong> Forage &nbsp;•&nbsp;
+        <strong>G / P:</strong> Feed / Pet Cat &nbsp;•&nbsp;
+        <strong>Esc:</strong> Pause
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud">
+    <div class="top-bar">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span id="hud-day">Day 1 • Morning</span>
+          <span>•</span>
+          <span id="hud-biome">Sunlit Meadow</span>
+        </div>
+        <div class="hud-pill">
+          <div class="meter-wrap" title="Warmth & Coziness">
+            <span>🔥</span>
+            <div class="meter-bar"><div class="meter-fill fill-warmth" id="bar-warmth" style="width:90%"></div></div>
+          </div>
+          <div class="meter-wrap" title="E-Bike Solar Battery">
+            <span>⚡</span>
+            <div class="meter-bar"><div class="meter-fill fill-battery" id="bar-battery" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="hud-btn" onclick="openJournal()">📖 Journal</button>
+        <div class="hud-pill" style="padding: 5px 10px;">
+          <button class="hud-btn" id="btn-audio" onclick="toggleAudio()" style="padding: 3px 7px; border:none;">🔊</button>
+          <input class="vol-slider" id="vol-slider" type="range" min="0" max="100" value="60" oninput="setVolume(this.value)" aria-label="Volume" />
+        </div>
+        <button class="hud-btn" onclick="saveAndQuit()">💾 Save &amp; Quit</button>
+      </div>
+    </div>
+
+    <div class="inv-strip">
+      <div class="inv-chip">🐟 Fish: <strong id="inv-fish">0</strong></div>
+      <div class="inv-chip">🐇 Rabbit: <strong id="inv-rabbit">0</strong></div>
+      <div class="inv-chip">🌿 Forage: <strong id="inv-forage">0</strong></div>
+      <div class="inv-chip">🪵 Wood: <strong id="inv-wood">3</strong></div>
+      <div class="inv-chip">🍲 Meals: <strong id="inv-meals">1</strong></div>
+    </div>
+
+    <!-- Touch D-Pad for Mobile -->
+    <div id="touch-pad">
+      <div></div>
+      <button class="dpad-btn" data-dir="up">▲</button>
+      <div></div>
+      <button class="dpad-btn" data-dir="left">◀</button>
+      <div></div>
+      <button class="dpad-btn" data-dir="right">▶</button>
+      <div></div>
+      <button class="dpad-btn" data-dir="down">▼</button>
+      <div></div>
+    </div>
+
+    <!-- Bottom Contextual Action Bar -->
+    <div class="action-bar">
+      <button class="action-btn" onclick="toggleBike()">🚲 <span id="lbl-bike">Dismount</span> <span class="key-hint">E</span></button>
+      <button class="action-btn" onclick="handleCampAction()">⛺ <span id="lbl-camp">Pitch Camp</span> <span class="key-hint">C</span></button>
+      <button class="action-btn" onclick="handleFishAction()">🎣 <span id="lbl-fish">Fish</span> <span class="key-hint">F</span></button>
+      <button class="action-btn" onclick="handleTrapAction()">🪤 <span id="lbl-trap">Set Trap</span> <span class="key-hint">T</span></button>
+      <button class="action-btn" onclick="tryForage()">🌿 Forage <span class="key-hint">R</span></button>
+      <button class="action-btn" id="btn-cook" onclick="openCooking()" style="display:none;">🍳 Cook</button>
+      <button class="action-btn" id="btn-stoke" onclick="stokeFire()" style="display:none;">🪵 Stoke Fire</button>
+      <button class="action-btn" id="btn-rest" onclick="restInTent()" style="display:none;">🌙 Rest</button>
+      <button class="action-btn" id="btn-feed-cat" onclick="feedCat()" style="display:none;">🐟 Share Fish <span class="key-hint">G</span></button>
+      <button class="action-btn" id="btn-pet-cat" onclick="petCat()" style="display:none;">🐾 Pet Cat <span class="key-hint">P</span></button>
+      <button class="action-btn" onclick="eatMeal()">🍲 Eat</button>
+    </div>
+  </div>
+
+  <!-- Cooking Modal -->
+  <div class="modal-backdrop" id="modal-cook">
+    <div class="panel modal-card">
+      <div class="modal-header">
+        <h2>🔥 Campfire Cooking</h2>
+        <button class="close-btn" onclick="closeModals()">Close</button>
+      </div>
+      <div class="recipe-list" id="recipe-list"></div>
+    </div>
+  </div>
+
+  <!-- Trail Journal Modal -->
+  <div class="modal-backdrop" id="modal-journal">
+    <div class="panel modal-card">
+      <div class="modal-header">
+        <h2>📖 Trail Journal</h2>
+        <button class="close-btn" onclick="closeModals()">Close</button>
+      </div>
+      <div class="journal-grid">
+        <div class="journal-stat">
+          <div class="val" id="j-nights">0</div>
+          <div class="lbl">Nights Camped</div>
+        </div>
+        <div class="journal-stat">
+          <div class="val" id="j-fish">0</div>
+          <div class="lbl">Fish Caught</div>
+        </div>
+        <div class="journal-stat">
+          <div class="val" id="j-rabbits">0</div>
+          <div class="lbl">Rabbits Trapped</div>
+        </div>
+        <div class="journal-stat">
+          <div class="val" id="j-meals">0</div>
+          <div class="lbl">Campfire Meals</div>
+        </div>
+        <div class="journal-stat">
+          <div class="val" id="j-foraged">0</div>
+          <div class="lbl">Items Foraged</div>
+        </div>
+        <div class="journal-stat">
+          <div class="val" id="j-wood">0</div>
+          <div class="lbl">Wood Gathered</div>
+        </div>
+        <div class="journal-stat">
+          <div class="val" id="j-cat-visits">0</div>
+          <div class="lbl">Stray Cat Visits</div>
+        </div>
+        <div class="journal-stat">
+          <div class="val" id="j-cat-friend">Shy</div>
+          <div class="lbl">Cat Friendship</div>
+        </div>
+      </div>
+      <div class="journal-notes">
+        <div><strong>Camper:</strong> <span id="j-camper">Dude</span></div>
+        <div><strong>Biomes Explored:</strong> <span id="j-biomes">Sunlit Meadow</span></div>
+        <div><strong>Fish Species Caught:</strong> <span id="j-species">None yet</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div class="modal-backdrop" id="modal-pause">
+    <div class="panel modal-card" style="max-width: 380px; text-align:center;">
+      <div class="modal-header">
+        <h2>⏸️ Camp Paused</h2>
+        <button class="close-btn" onclick="closeModals()">Resume</button>
+      </div>
+      <div class="pause-actions">
+        <button class="primary-btn" onclick="closeModals()">Resume Trail</button>
+        <button class="secondary-btn" onclick="saveGame(false)">💾 Save Progress</button>
+        <button class="secondary-btn" onclick="saveAndQuit()">🏕️ Save &amp; Quit to Title</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // SPOKE & EMBER (v4) — Cozy Top-Down Camping Sandbox
+    // =========================================================================
+    const SAVE_KEY = 'spoke_and_ember_save_v4';
+    const LEGACY_SAVE_KEY = 'spoke_and_ember_save_v3';
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const WORLD_W = 2800;
+    const WORLD_H = 2200;
+
+    // Dirt Trail Loop Geometry
+    const TRAIL = {
+      cx: 1350,
+      cy: 1120,
+      rx: 640,
+      ry: 480,
+      rot: 0.12,
+      halfWidth: 18
+    };
+
+    // Lakes / Ponds in the world (positioned clear of the dirt trail loop)
+    const LAKES = [
+      { x: 2260, y: 510, rx: 280, ry: 195, name: 'Clearwater Lake', seed: 1.37 },
+      { x: 500, y: 1730, rx: 225, ry: 155, name: 'Willow Pond', seed: 4.19 }
+    ];
+
+    // Gentle deterministic harmonic shoreline modulation (shared by visual & isWater collision)
+    function lakeHarmonic(seed, angle) {
+      return (
+        1 +
+        0.048 * Math.sin(angle * 2 + seed) +
+        0.030 * Math.cos(angle * 3 - seed * 1.65) +
+        0.018 * Math.sin(angle * 5 + seed * 2.3)
+      );
+    }
+
+    const FISH_SPECIES = [
+      'Rainbow Trout',
+      'Brook Charr',
+      'Golden Perch',
+      'Lake Whitefish',
+      'Silver Minnow'
+    ];
+
+    const CHARACTER_LABELS = {
+      dude: 'Dude',
+      dudette: 'Dudette',
+      glorious: 'Too Glorious to Be Classified'
+    };
+
+    // Deterministic pseudo-random helper for consistent world layout
+    function mulberry32(seed) {
+      return function () {
+        let t = (seed += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // GAME STATE
+    // =========================================================================
+    function createInitialState(character = 'dude') {
+      return {
+        started: false,
+        paused: false,
+        character: character,
+        day: 1,
+        timeOfDay: 0.28, // 0..1 (0.25 = morning, 0.5 = noon, 0.78 = dusk, 0.92 = night)
+        onBike: true,
+        warmth: 92,
+        battery: 100,
+        player: {
+          x: 1120,
+          y: 1040,
+          angle: 0,
+          walkPhase: 0
+        },
+        bike: {
+          x: 1120,
+          y: 1040,
+          angle: 0,
+          speed: 0
+        },
+        trailer: {
+          x: 1084,
+          y: 1040,
+          angle: 0
+        },
+        camera: {
+          x: 1120,
+          y: 1040
+        },
+        inventory: {
+          fish: 0,
+          rabbit: 0,
+          forage: 0,
+          wood: 3,
+          meals: 1
+        },
+        camp: null, // { x, y, fireLit: true, stokedTimer: 0 }
+        traps: [],  // { x, y, timer, ready }
+        cat: {
+          active: false,
+          state: 'hidden', // 'hidden' | 'approaching' | 'waiting' | 'eating' | 'napping' | 'leaving'
+          x: 0,
+          y: 0,
+          targetX: 0,
+          targetY: 0,
+          angle: 0,
+          walkPhase: 0,
+          tailPhase: 0,
+          stateTimer: 0,
+          petCooldown: 0,
+          firstFishCookedThisSession: false
+        },
+        hearts: [], // { x, y, life, maxLife }
+        fishing: {
+          active: false,
+          bobberX: 0,
+          bobberY: 0,
+          biteTimer: 0,
+          biting: false,
+          biteWindow: 0
+        },
+        journal: {
+          nights: 0,
+          fishCaught: 0,
+          rabbitsCaught: 0,
+          mealsCooked: 0,
+          foragedCount: 0,
+          woodGathered: 0,
+          catVisits: 0,
+          catFriendship: 0,
+          biomes: ['Sunlit Meadow'],
+          species: []
+        },
+        audioEnabled: true,
+        volume: 0.6
+      };
+    }
+
+    let state = createInitialState('dude');
+    let selectedChar = 'dude';
+
+    // World Props (Trees, Rocks, Forage Nodes, Firewood Piles, Wild Rabbits, Fireflies)
+    const worldProps = {
+      trees: [],
+      rocks: [],
+      forageNodes: [],
+      woodNodes: [],
+      rabbits: [],
+      fireflies: []
+    };
+
+    function isOnRoad(x, y, margin = 0) {
+      const dx = x - TRAIL.cx;
+      const dy = y - TRAIL.cy;
+      const cos = Math.cos(-TRAIL.rot);
+      const sin = Math.sin(-TRAIL.rot);
+      const lx = dx * cos - dy * sin;
+      const ly = dx * sin + dy * cos;
+      const norm = Math.hypot(lx / TRAIL.rx, ly / TRAIL.ry);
+      if (norm < 0.0001) return false;
+      const radialDist = Math.abs(1 - 1 / norm) * Math.hypot(lx, ly);
+      return radialDist <= TRAIL.halfWidth + margin;
+    }
+
+    function isWater(x, y, margin = 0) {
+      for (const lake of LAKES) {
+        const dx = x - lake.x;
+        const dy = y - lake.y;
+        const angle = Math.atan2(dy, dx);
+        const h = lakeHarmonic(lake.seed || 0, angle);
+        const nx = dx / ((lake.rx * h) + margin);
+        const ny = dy / ((lake.ry * h) + margin);
+        if (nx * nx + ny * ny <= 1) return true;
+      }
+      return false;
+    }
+
+    function getBiomeAt(x, y) {
+      if (isWater(x, y, 120)) return 'Clearwater Lake';
+      if (x > WORLD_W * 0.52 && y > WORLD_H * 0.52) return 'Amber Ridge';
+      if (x < WORLD_W * 0.46 && y < WORLD_H * 0.52) return 'Whispering Pines';
+      return 'Sunlit Meadow';
+    }
+
+    function generateWorld() {
+      const rand = mulberry32(42077);
+      worldProps.trees = [];
+      worldProps.rocks = [];
+      worldProps.forageNodes = [];
+      worldProps.woodNodes = [];
+      worldProps.rabbits = [];
+      worldProps.fireflies = [];
+
+      // Trees (kept clear of lakes, starting clearing, and the dirt trail)
+      for (let i = 0; i < 260; i++) {
+        const x = 90 + rand() * (WORLD_W - 180);
+        const y = 90 + rand() * (WORLD_H - 180);
+        const r = 18 + rand() * 14;
+        if (isWater(x, y, 52)) continue;
+        if (isOnRoad(x, y, r + 24)) continue;
+        if (Math.hypot(x - 1120, y - 1040) < 150) continue; // Keep starting clearing open
+        const biome = getBiomeAt(x, y);
+        const type = biome === 'Whispering Pines' ? 'pine' : (biome === 'Amber Ridge' ? 'birch' : (rand() > 0.45 ? 'oak' : 'pine'));
+        worldProps.trees.push({
+          x, y, r, type,
+          seed: rand() * 1000,
+          swayPhase: rand() * Math.PI * 2,
+          tint: rand()
+        });
+      }
+
+      // Rocks (kept clear of lakes, starting clearing, and the dirt trail)
+      for (let i = 0; i < 60; i++) {
+        const x = 100 + rand() * (WORLD_W - 200);
+        const y = 100 + rand() * (WORLD_H - 200);
+        if (isWater(x, y, 25)) continue;
+        if (isOnRoad(x, y, 30)) continue;
+        if (Math.hypot(x - 1120, y - 1040) < 130) continue;
+        worldProps.rocks.push({
+          x, y,
+          rx: 10 + rand() * 12,
+          ry: 8 + rand() * 9,
+          rot: rand() * Math.PI,
+          seed: rand() * 1000,
+          moss: rand() > 0.32
+        });
+      }
+
+      // Forage Nodes: ~22 Wild Berry Bushes, ~18 Mushroom Clusters, ~20 Wild Herb Tufts, ~14 Wild Alliums (Onions & Garlic)
+      const berryKinds = ['Wild Blackberries', 'Trail Blueberries', 'Wild Raspberries'];
+      const mushroomKinds = ['Chanterelles', 'Porcini Mushrooms'];
+      const herbKinds = ['Wild Mint', 'Cedar Sage', 'Wild Rosemary'];
+      const alliumKinds = ['Wild Onions', 'Wild Garlic'];
+
+      function spawnForageGroup(count, type, kinds) {
+        let placed = 0;
+        let attempts = 0;
+        while (placed < count && attempts < count * 8) {
+          attempts++;
+          const x = 110 + rand() * (WORLD_W - 220);
+          const y = 110 + rand() * (WORLD_H - 220);
+          if (isWater(x, y, 36)) continue;
+          if (isOnRoad(x, y, 22)) continue;
+          if (type === 'allium' && Math.hypot(x - 1120, y - 1040) < 110) continue;
+          worldProps.forageNodes.push({
+            x, y,
+            type,
+            kind: kinds[Math.floor(rand() * kinds.length)],
+            seed: rand() * 1000,
+            available: true,
+            regrowTimer: 0
+          });
+          placed++;
+        }
+      }
+
+      spawnForageGroup(22, 'berry', berryKinds);
+      spawnForageGroup(18, 'mushroom', mushroomKinds);
+      spawnForageGroup(20, 'herb', herbKinds);
+      spawnForageGroup(14, 'allium', alliumKinds);
+
+      // Gatherable Fallen Firewood Piles (~38 across the forest floor)
+      let woodPlaced = 0;
+      let woodAttempts = 0;
+      while (woodPlaced < 38 && woodAttempts < 300) {
+        woodAttempts++;
+        const x = 110 + rand() * (WORLD_W - 220);
+        const y = 110 + rand() * (WORLD_H - 220);
+        if (isWater(x, y, 36)) continue;
+        if (isOnRoad(x, y, 22)) continue;
+        if (Math.hypot(x - 1120, y - 1040) < 90) continue;
+        worldProps.woodNodes.push({
+          x, y,
+          rot: rand() * Math.PI,
+          seed: rand() * 1000,
+          available: true,
+          regrowTimer: 0
+        });
+        woodPlaced++;
+      }
+
+      // Ambient Hopping Rabbits
+      for (let i = 0; i < 10; i++) {
+        const x = 220 + rand() * (WORLD_W - 440);
+        const y = 220 + rand() * (WORLD_H - 440);
+        if (isWater(x, y, 60)) continue;
+        worldProps.rabbits.push({
+          x, y,
+          angle: rand() * Math.PI * 2,
+          hopTimer: 1 + rand() * 3,
+          hopping: false,
+          hopPhase: rand() * Math.PI * 2,
+          seed: rand() * 1000
+        });
+      }
+
+      // Gentle Dusk/Night Fireflies
+      for (let i = 0; i < 48; i++) {
+        worldProps.fireflies.push({
+          x: rand() * WORLD_W,
+          y: rand() * WORLD_H,
+          phase: rand() * Math.PI * 2,
+          speed: 0.4 + rand() * 0.6
+        });
+      }
+    }
+
+    // =========================================================================
+    // PROCEDURAL WEB AUDIO SOUNDSCAPE
+    // =========================================================================
+    const audio = {
+      ctx: null,
+      masterGain: null,
+      windGain: null,
+      waterGain: null,
+      fireGain: null,
+      cricketGain: null,
+      bikeGain: null,
+      bikeOsc: null,
+      purrGain: null,
+      purrOsc: null,
+      initialized: false,
+      crackleTimer: 0,
+      cricketTimer: 0
+    };
+
+    function createNoiseBuffer(ac, seconds = 2) {
+      const len = ac.sampleRate * seconds;
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const data = buf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.04 * white) / 1.04;
+        lastOut = data[i];
+        data[i] *= 2.2;
+      }
+      return buf;
+    }
+
+    function initAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        if (!audio.ctx) {
+          audio.ctx = new AudioCtx();
+        }
+        if (audio.ctx.state === 'suspended') {
+          audio.ctx.resume();
+        }
+        if (!audio.initialized) {
+          const ac = audio.ctx;
+          audio.masterGain = ac.createGain();
+          audio.masterGain.gain.value = state.audioEnabled ? state.volume : 0;
+          audio.masterGain.connect(ac.destination);
+
+          const noiseBuf = createNoiseBuffer(ac, 3);
+
+          // 1. Soft Breeze / Wind
+          const windSrc = ac.createBufferSource();
+          windSrc.buffer = noiseBuf;
+          windSrc.loop = true;
+          const windFilter = ac.createBiquadFilter();
+          windFilter.type = 'lowpass';
+          windFilter.frequency.value = 340;
+          audio.windGain = ac.createGain();
+          audio.windGain.gain.value = 0.05;
+          windSrc.connect(windFilter);
+          windFilter.connect(audio.windGain);
+          audio.windGain.connect(audio.masterGain);
+          windSrc.start();
+
+          // 2. Gentle Lakeshore Water
+          const waterSrc = ac.createBufferSource();
+          waterSrc.buffer = noiseBuf;
+          waterSrc.loop = true;
+          const waterFilter = ac.createBiquadFilter();
+          waterFilter.type = 'bandpass';
+          waterFilter.frequency.value = 720;
+          waterFilter.Q.value = 0.9;
+          audio.waterGain = ac.createGain();
+          audio.waterGain.gain.value = 0.0;
+          waterSrc.connect(waterFilter);
+          waterFilter.connect(audio.waterGain);
+          audio.waterGain.connect(audio.masterGain);
+          waterSrc.start();
+
+          // 3. Campfire Warm Rumble
+          const fireSrc = ac.createBufferSource();
+          fireSrc.buffer = noiseBuf;
+          fireSrc.loop = true;
+          const fireFilter = ac.createBiquadFilter();
+          fireFilter.type = 'lowpass';
+          fireFilter.frequency.value = 210;
+          audio.fireGain = ac.createGain();
+          audio.fireGain.gain.value = 0.0;
+          fireSrc.connect(fireFilter);
+          fireFilter.connect(audio.fireGain);
+          audio.fireGain.connect(audio.masterGain);
+          fireSrc.start();
+
+          // 4. Subtle E-Bike Electric Hum
+          audio.bikeOsc = ac.createOscillator();
+          audio.bikeOsc.type = 'sine';
+          audio.bikeOsc.frequency.value = 135;
+          audio.bikeGain = ac.createGain();
+          audio.bikeGain.gain.value = 0.0;
+          audio.bikeOsc.connect(audio.bikeGain);
+          audio.bikeGain.connect(audio.masterGain);
+          audio.bikeOsc.start();
+
+          // 5. Gentle Warm Cat Purr
+          audio.purrOsc = ac.createOscillator();
+          audio.purrOsc.type = 'triangle';
+          audio.purrOsc.frequency.value = 54;
+          const purrFilter = ac.createBiquadFilter();
+          purrFilter.type = 'lowpass';
+          purrFilter.frequency.value = 140;
+          audio.purrGain = ac.createGain();
+          audio.purrGain.gain.value = 0.0;
+          audio.purrOsc.connect(purrFilter);
+          purrFilter.connect(audio.purrGain);
+          audio.purrGain.connect(audio.masterGain);
+          audio.purrOsc.start();
+
+          audio.initialized = true;
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function playTone(freq, dur, vol = 0.1, type = 'sine', delay = 0) {
+      if (!state.audioEnabled || !audio.ctx || !audio.masterGain) return;
+      const ac = audio.ctx;
+      const start = ac.currentTime + delay;
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.linearRampToValueAtTime(vol, start + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(g);
+      g.connect(audio.masterGain);
+      osc.start(start);
+      osc.stop(start + dur + 0.03);
+    }
+
+    function playCatMeow() {
+      if (!state.audioEnabled || !audio.ctx || !audio.masterGain) return;
+      const ac = audio.ctx;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(740, now + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(460, now + 0.42);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.11, now + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+      osc.connect(g);
+      g.connect(audio.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.48);
+    }
+
+    function playSfx(kind) {
+      if (!state.audioEnabled) return;
+      initAudio();
+      if (kind === 'welcome') {
+        playTone(261.63, 0.7, 0.08, 'sine', 0.0);
+        playTone(329.63, 0.75, 0.07, 'sine', 0.08);
+        playTone(392.00, 0.9, 0.07, 'sine', 0.16);
+      } else if (kind === 'camp') {
+        playTone(220, 0.25, 0.09, 'triangle', 0);
+        playTone(330, 0.35, 0.08, 'sine', 0.1);
+      } else if (kind === 'cast') {
+        playTone(440, 0.14, 0.06, 'sine', 0);
+        playTone(290, 0.22, 0.05, 'sine', 0.08);
+      } else if (kind === 'catch') {
+        playTone(392, 0.2, 0.09, 'sine', 0);
+        playTone(523.25, 0.25, 0.09, 'sine', 0.1);
+        playTone(659.25, 0.35, 0.08, 'sine', 0.2);
+      } else if (kind === 'cook') {
+        playTone(349.23, 0.22, 0.08, 'triangle', 0);
+        playTone(440, 0.3, 0.08, 'sine', 0.11);
+      } else if (kind === 'forage') {
+        playTone(523.25, 0.16, 0.07, 'sine', 0);
+        playTone(659.25, 0.2, 0.06, 'sine', 0.07);
+      } else if (kind === 'save') {
+        playTone(523.25, 0.2, 0.09, 'sine', 0);
+        playTone(783.99, 0.3, 0.09, 'sine', 0.09);
+      } else if (kind === 'meow') {
+        playCatMeow();
+      }
+    }
+
+    function updateAmbientAudio(dt) {
+      if (!audio.initialized || !audio.ctx || !state.started) return;
+      const now = audio.ctx.currentTime;
+      const targetMaster = state.audioEnabled ? state.volume : 0;
+      audio.masterGain.gain.setTargetAtTime(targetMaster, now, 0.12);
+
+      const px = state.onBike ? state.bike.x : state.player.x;
+      const py = state.onBike ? state.bike.y : state.player.y;
+
+      // Water proximity
+      let minLakeDist = 9999;
+      for (const lake of LAKES) {
+        const d = Math.max(0, Math.hypot(px - lake.x, py - lake.y) - Math.max(lake.rx, lake.ry));
+        if (d < minLakeDist) minLakeDist = d;
+      }
+      const waterTarget = minLakeDist < 260 ? (1 - minLakeDist / 260) * 0.09 : 0;
+      audio.waterGain.gain.setTargetAtTime(waterTarget, now, 0.2);
+
+      // Campfire proximity & occasional gentle ember pop
+      let fireTarget = 0;
+      if (state.camp && state.camp.fireLit) {
+        const fd = Math.hypot(px - state.camp.x, py - state.camp.y);
+        if (fd < 260) {
+          fireTarget = (1 - fd / 260) * 0.12;
+          audio.crackleTimer -= dt;
+          if (audio.crackleTimer <= 0 && state.audioEnabled) {
+            audio.crackleTimer = 0.55 + Math.random() * 1.1;
+            playTone(140 + Math.random() * 140, 0.05, 0.03 * (1 - fd / 260), 'triangle', 0);
+          }
+        }
+      }
+      audio.fireGain.gain.setTargetAtTime(fireTarget, now, 0.2);
+
+      // Soft evening crickets
+      const isEvening = state.timeOfDay > 0.72 || state.timeOfDay < 0.16;
+      if (isEvening && state.audioEnabled) {
+        audio.cricketTimer -= dt;
+        if (audio.cricketTimer <= 0) {
+          audio.cricketTimer = 1.6 + Math.random() * 2.4;
+          playTone(3200, 0.06, 0.015, 'sine', 0);
+          playTone(3250, 0.06, 0.015, 'sine', 0.08);
+        }
+      }
+
+      // Subtle e-bike electric hum while moving
+      const ridingSpeed = state.onBike ? Math.abs(state.bike.speed) : 0;
+      const humGain = ridingSpeed > 15 ? Math.min(0.055, (ridingSpeed / 205) * 0.055) : 0;
+      audio.bikeGain.gain.setTargetAtTime(humGain, now, 0.12);
+      audio.bikeOsc.frequency.setTargetAtTime(125 + ridingSpeed * 0.45, now, 0.12);
+
+      // Gentle low purr when standing near the napping stray cat
+      const nearNappingCat = state.cat.active && state.cat.state === 'napping' &&
+        Math.hypot(px - state.cat.x, py - state.cat.y) < 130;
+      const purrWave = 0.06 + Math.sin(performance.now() * 0.0032) * 0.025;
+      audio.purrGain.gain.setTargetAtTime(nearNappingCat ? purrWave : 0.0, now, 0.25);
+    }
+
+    function toggleAudio() {
+      state.audioEnabled = !state.audioEnabled;
+      if (state.audioEnabled) initAudio();
+      document.getElementById('btn-audio').textContent = state.audioEnabled ? '🔊' : '🔇';
+      saveGame(true);
+    }
+
+    function setVolume(val) {
+      state.volume = Math.max(0, Math.min(1, Number(val) / 100));
+      if (state.volume > 0 && !state.audioEnabled) {
+        state.audioEnabled = true;
+        document.getElementById('btn-audio').textContent = '🔊';
+      }
+      initAudio();
+    }
+
+    // =========================================================================
+    // SAVE & LOAD (localStorage)
+    // =========================================================================
+    function saveGame(silent = true) {
+      try {
+        const payload = {
+          version: 4,
+          savedAt: new Date().toISOString(),
+          character: state.character,
+          day: state.day,
+          timeOfDay: state.timeOfDay,
+          onBike: state.onBike,
+          warmth: state.warmth,
+          battery: state.battery,
+          player: state.player,
+          bike: state.bike,
+          trailer: state.trailer,
+          inventory: state.inventory,
+          camp: state.camp,
+          traps: state.traps,
+          cat: state.cat,
+          journal: state.journal,
+          audioEnabled: state.audioEnabled,
+          volume: state.volume
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        if (!silent) {
+          playSfx('save');
+          showToast('Camp saved safely.');
+        }
+        return true;
+      } catch (e) {
+        if (!silent) showToast('Could not write to local storage.');
+        return false;
+      }
+    }
+
+    function getSavedData() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applySavedData(saved) {
+      state = createInitialState(saved.character || 'dude');
+      state.day = saved.day || 1;
+      state.timeOfDay = typeof saved.timeOfDay === 'number' ? saved.timeOfDay : 0.28;
+      state.onBike = saved.onBike !== undefined ? saved.onBike : true;
+      state.warmth = typeof saved.warmth === 'number' ? saved.warmth : 90;
+      state.battery = typeof saved.battery === 'number' ? saved.battery : 100;
+      if (saved.player) state.player = { ...state.player, ...saved.player };
+      if (saved.bike) state.bike = { ...state.bike, ...saved.bike };
+      if (saved.trailer) state.trailer = { ...state.trailer, ...saved.trailer };
+      if (saved.inventory) {
+        state.inventory = { ...state.inventory, ...saved.inventory };
+        if (typeof saved.inventory.wood !== 'number') state.inventory.wood = 3;
+      }
+      state.camp = saved.camp || null;
+      state.traps = Array.isArray(saved.traps) ? saved.traps : [];
+      if (saved.cat) state.cat = { ...state.cat, ...saved.cat };
+      if (saved.journal) {
+        state.journal = { ...state.journal, ...saved.journal };
+        if (typeof saved.journal.woodGathered !== 'number') state.journal.woodGathered = 0;
+      }
+      state.audioEnabled = saved.audioEnabled !== undefined ? saved.audioEnabled : true;
+      state.volume = typeof saved.volume === 'number' ? saved.volume : 0.6;
+      state.camera.x = state.onBike ? state.bike.x : state.player.x;
+      state.camera.y = state.onBike ? state.bike.y : state.player.y;
+    }
+
+    function refreshTitleSaveUI() {
+      const saved = getSavedData();
+      const btnContinue = document.getElementById('btn-continue');
+      const meta = document.getElementById('save-meta');
+      if (saved) {
+        btnContinue.style.display = 'inline-block';
+        const label = CHARACTER_LABELS[saved.character] || 'Camper';
+        meta.textContent = `Saved camp found: ${label} • Day ${saved.day || 1}`;
+      } else {
+        btnContinue.style.display = 'none';
+        meta.textContent = '';
+      }
+    }
+
+    function selectCharacter(id) {
+      selectedChar = id;
+      ['dude', 'dudette', 'glorious'].forEach(c => {
+        document.getElementById('card-' + c).classList.toggle('selected', c === id);
+      });
+    }
+
+    function startNewGame() {
+      state = createInitialState(selectedChar);
+      state.started = true;
+      state.paused = false;
+      document.getElementById('title-overlay').style.display = 'none';
+      document.getElementById('hud').style.display = 'block';
+      document.getElementById('btn-audio').textContent = state.audioEnabled ? '🔊' : '🔇';
+      document.getElementById('vol-slider').value = Math.round(state.volume * 100);
+      initAudio();
+      playSfx('welcome');
+      saveGame(true);
+      updateHUD();
+      showToast('Welcome to the trail! Take your time and enjoy the breeze.');
+    }
+
+    function continueSavedGame() {
+      const saved = getSavedData();
+      if (!saved) {
+        startNewGame();
+        return;
+      }
+      applySavedData(saved);
+      state.started = true;
+      state.paused = false;
+      document.getElementById('title-overlay').style.display = 'none';
+      document.getElementById('hud').style.display = 'block';
+      document.getElementById('btn-audio').textContent = state.audioEnabled ? '🔊' : '🔇';
+      document.getElementById('vol-slider').value = Math.round(state.volume * 100);
+      initAudio();
+      playSfx('welcome');
+      updateHUD();
+      showToast('Welcome back to your camp.');
+    }
+
+    function saveAndQuit() {
+      saveGame(false);
+      closeModals();
+      state.started = false;
+      state.paused = false;
+      document.getElementById('hud').style.display = 'none';
+      document.getElementById('title-overlay').style.display = 'flex';
+      refreshTitleSaveUI();
+      if (audio.masterGain && audio.ctx) {
+        audio.masterGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.1);
+      }
+    }
+
+    // =========================================================================
+    // TOAST & MODALS
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3400);
+    }
+
+    function closeModals() {
+      document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+      state.paused = false;
+    }
+
+    function openPause() {
+      if (!state.started) return;
+      state.paused = true;
+      document.getElementById('modal-pause').classList.add('open');
+    }
+
+    // =========================================================================
+    // CORE ACTIONS: BIKE, CAMP, FISH, TRAP, FORAGE, COOK, REST, EAT
+    // =========================================================================
+    function toggleBike() {
+      if (!state.started || state.paused) return;
+      if (state.fishing.active) {
+        state.fishing.active = false;
+        showToast('Put away your fishing rod.');
+      }
+      if (state.onBike) {
+        state.onBike = false;
+        state.bike.speed = 0;
+        state.player.x = state.bike.x + Math.cos(state.bike.angle + Math.PI / 2) * 24;
+        state.player.y = state.bike.y + Math.sin(state.bike.angle + Math.PI / 2) * 24;
+        state.player.angle = state.bike.angle;
+        showToast('Hopped off the e-bike.');
+      } else {
+        const dist = Math.hypot(state.player.x - state.bike.x, state.player.y - state.bike.y);
+        if (dist > 78) {
+          showToast('Walk closer to your e-bike to mount it.');
+          return;
+        }
+        state.onBike = true;
+        showToast('Back on the e-bike.');
+      }
+      updateHUD();
+    }
+
+    function handleCampAction() {
+      if (!state.started || state.paused) return;
+      const px = state.onBike ? state.bike.x : state.player.x;
+      const py = state.onBike ? state.bike.y : state.player.y;
+
+      if (state.camp && Math.hypot(px - state.camp.x, py - state.camp.y) < 105) {
+        state.camp = null;
+        playSfx('camp');
+        showToast('Packed up the tent and doused the embers.');
+        saveGame(true);
+        updateHUD();
+        return;
+      }
+
+      if (isWater(px, py, 40)) {
+        showToast('Find a dry spot away from the shoreline to pitch camp.');
+        return;
+      }
+
+      if (state.onBike) {
+        state.onBike = false;
+        state.bike.speed = 0;
+        state.player.x = state.bike.x + 26;
+        state.player.y = state.bike.y;
+      }
+
+      state.camp = {
+        x: state.player.x + 18,
+        y: state.player.y - 12,
+        fireLit: true,
+        stokedTimer: 0
+      };
+      playSfx('camp');
+      showToast('Pitched your tent and lit a cozy campfire.');
+      saveGame(true);
+      updateHUD();
+    }
+
+    function stokeFire() {
+      if (!state.started || state.paused || !state.camp) return;
+      if ((state.inventory.wood || 0) <= 0) {
+        showToast('No firewood left. Gather fallen logs in the woods (R).');
+        return;
+      }
+      state.inventory.wood -= 1;
+      state.warmth = 100;
+      state.camp.stokedTimer = 45;
+      playSfx('cook');
+      showToast('Tossed a split log on the embers. The campfire glows warm and bright!');
+      saveGame(true);
+      updateHUD();
+    }
+
+    function handleFishAction() {
+      if (!state.started || state.paused) return;
+      if (state.onBike) {
+        showToast('Dismount your e-bike (E) before casting your line.');
+        return;
+      }
+
+      if (state.fishing.active) {
+        if (state.fishing.biting) {
+          const species = FISH_SPECIES[Math.floor(Math.random() * FISH_SPECIES.length)];
+          state.inventory.fish += 1;
+          state.journal.fishCaught += 1;
+          if (!state.journal.species.includes(species)) {
+            state.journal.species.push(species);
+          }
+          state.fishing.active = false;
+          playSfx('catch');
+          showToast('Reeled in a ' + species + '!');
+          saveGame(true);
+          updateHUD();
+        } else {
+          state.fishing.active = false;
+          showToast('Reeled your line back in.');
+          updateHUD();
+        }
+        return;
+      }
+
+      // Check for nearby water in front of player or around player
+      let castX = state.player.x + Math.cos(state.player.angle) * 62;
+      let castY = state.player.y + Math.sin(state.player.angle) * 62;
+      if (!isWater(castX, castY)) {
+        let found = false;
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+          const tx = state.player.x + Math.cos(a) * 68;
+          const ty = state.player.y + Math.sin(a) * 68;
+          if (isWater(tx, ty)) {
+            castX = tx;
+            castY = ty;
+            state.player.angle = a;
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          showToast('Walk down to the lakeshore to cast your fishing pole.');
+          return;
+        }
+      }
+
+      state.fishing.active = true;
+      state.fishing.bobberX = castX;
+      state.fishing.bobberY = castY;
+      state.fishing.biting = false;
+      state.fishing.biteTimer = 2.6 + Math.random() * 3.4;
+      state.fishing.biteWindow = 0;
+      playSfx('cast');
+      showToast('Line cast! Wait for a gentle tug, then press F to reel in.');
+      updateHUD();
+    }
+
+    function handleTrapAction() {
+      if (!state.started || state.paused) return;
+      const px = state.onBike ? state.bike.x : state.player.x;
+      const py = state.onBike ? state.bike.y : state.player.y;
+
+      // Check if standing near an existing trap
+      for (let i = 0; i < state.traps.length; i++) {
+        const t = state.traps[i];
+        if (Math.hypot(px - t.x, py - t.y) < 70) {
+          if (t.ready) {
+            state.inventory.rabbit += 1;
+            state.journal.rabbitsCaught += 1;
+            state.traps.splice(i, 1);
+            playSfx('catch');
+            showToast('Collected a rabbit from your trail snare.');
+            saveGame(true);
+            updateHUD();
+          } else {
+            showToast('Your snare is still waiting quietly in the brush.');
+          }
+          return;
+        }
+      }
+
+      if (state.traps.length >= 3) {
+        showToast('You already have 3 snares set along the trail.');
+        return;
+      }
+      if (isWater(px, py, 30)) {
+        showToast('Set snares on dry woodland ground.');
+        return;
+      }
+
+      state.traps.push({
+        x: px + 14,
+        y: py + 10,
+        timer: 18 + Math.random() * 14,
+        ready: false
+      });
+      playSfx('camp');
+      showToast('Set a woodland snare. Check back in a little while.');
+      saveGame(true);
+      updateHUD();
+    }
+
+    function tryForage() {
+      if (!state.started || state.paused) return;
+      const px = state.onBike ? state.bike.x : state.player.x;
+      const py = state.onBike ? state.bike.y : state.player.y;
+
+      let bestNode = null;
+      let bestKind = null;
+      let bestDist = 66;
+
+      for (const node of worldProps.forageNodes) {
+        if (!node.available) continue;
+        const d = Math.hypot(px - node.x, py - node.y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestNode = node;
+          bestKind = 'forage';
+        }
+      }
+
+      for (const wnode of worldProps.woodNodes) {
+        if (!wnode.available) continue;
+        const d = Math.hypot(px - wnode.x, py - wnode.y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestNode = wnode;
+          bestKind = 'wood';
+        }
+      }
+
+      if (bestNode && bestKind === 'forage') {
+        bestNode.available = false;
+        bestNode.regrowTimer = 65;
+        state.inventory.forage += 1;
+        state.journal.foragedCount += 1;
+        playSfx('forage');
+        const verb = bestNode.type === 'berry' ? 'Picked fresh ' : 'Foraged fresh ';
+        showToast(verb + bestNode.kind + '!');
+        saveGame(true);
+        updateHUD();
+        return;
+      }
+
+      if (bestNode && bestKind === 'wood') {
+        bestNode.available = false;
+        bestNode.regrowTimer = 75;
+        state.inventory.wood = (state.inventory.wood || 0) + 1;
+        state.journal.woodGathered = (state.journal.woodGathered || 0) + 1;
+        playSfx('camp');
+        showToast('Gathered dry firewood for the campfire.');
+        saveGame(true);
+        updateHUD();
+        return;
+      }
+
+      showToast('No wild berries, herbs, mushrooms, or firewood right here.');
+    }
+
+    function eatMeal() {
+      if (!state.started || state.paused) return;
+      if (state.inventory.meals <= 0) {
+        showToast('No cooked meals left. Pitch camp and cook over the fire!');
+        return;
+      }
+      state.inventory.meals -= 1;
+      state.warmth = Math.min(100, state.warmth + 35);
+      playSfx('forage');
+      showToast('Enjoyed a warm campfire meal. Cozy and restored!');
+      saveGame(true);
+      updateHUD();
+    }
+
+    function restInTent() {
+      if (!state.camp) return;
+      state.day += 1;
+      state.timeOfDay = 0.26;
+      state.warmth = 100;
+      state.battery = 100;
+      state.journal.nights += 1;
+      playSfx('welcome');
+      showToast('Slept soundly under the stars. Good morning, Day ' + state.day + '!');
+      saveGame(true);
+      updateHUD();
+    }
+
+    // =========================================================================
+    // CAMPFIRE COOKING
+    // =========================================================================
+    const RECIPES = [
+      {
+        name: 'Cedar-Plank Roast Fish',
+        desc: '1 Fish • Warm, smoky campfire classic',
+        isFish: true,
+        req: { fish: 1 },
+        action: () => { state.inventory.fish -= 1; }
+      },
+      {
+        name: 'Camp Fish Stew',
+        desc: '1 Fish + 1 Forage • Fragrant lakeside stew',
+        isFish: true,
+        req: { fish: 1, forage: 1 },
+        action: () => { state.inventory.fish -= 1; state.inventory.forage -= 1; }
+      },
+      {
+        name: 'Hearty Rabbit Stew',
+        desc: '1 Rabbit + 1 Forage • Slow-simmered trail stew',
+        isFish: false,
+        req: { rabbit: 1, forage: 1 },
+        action: () => { state.inventory.rabbit -= 1; state.inventory.forage -= 1; }
+      },
+      {
+        name: 'Wild Herb & Mushroom Skillet',
+        desc: '2 Forage • Roasted mushrooms, herbs & berries',
+        isFish: false,
+        req: { forage: 2 },
+        action: () => { state.inventory.forage -= 2; }
+      }
+    ];
+
+    function openCooking() {
+      if (!state.camp) {
+        showToast('Pitch camp first to cook over a fire.');
+        return;
+      }
+      state.paused = true;
+      const list = document.getElementById('recipe-list');
+      list.innerHTML = '';
+
+      RECIPES.forEach(r => {
+        const canMake = Object.entries(r.req).every(([k, v]) => (state.inventory[k] || 0) >= v);
+        const card = document.createElement('div');
+        card.className = 'recipe-card';
+        card.innerHTML = `
+          <div>
+            <div class="recipe-title">${r.name}</div>
+            <div class="recipe-desc">${r.desc}</div>
+          </div>
+          <button ${canMake ? '' : 'disabled'}>Cook</button>
+        `;
+        card.querySelector('button').onclick = () => {
+          r.action();
+          state.inventory.meals += 1;
+          state.journal.mealsCooked += 1;
+          state.warmth = Math.min(100, state.warmth + 20);
+          playSfx('cook');
+          showToast('Cooked ' + r.name + ' over the embers!');
+          if (r.isFish) maybeSummonStrayCat();
+          saveGame(true);
+          updateHUD();
+          openCooking();
+        };
+        list.appendChild(card);
+      });
+
+      document.getElementById('modal-cook').classList.add('open');
+    }
+
+    // =========================================================================
+    // FRIENDLY STRAY CAMP CAT LOGIC
+    // =========================================================================
+    function getCatFriendshipLabel(pts) {
+      if (pts >= 8) return 'Camp Companion';
+      if (pts >= 4) return 'Cozy Friend';
+      if (pts >= 1) return 'Curious';
+      return 'Shy';
+    }
+
+    function maybeSummonStrayCat() {
+      if (!state.camp || state.cat.active) return;
+      const chance = !state.cat.firstFishCookedThisSession
+        ? 1.0
+        : Math.min(0.95, 0.75 + (state.journal.catFriendship || 0) * 0.04);
+      state.cat.firstFishCookedThisSession = true;
+      if (Math.random() > chance) return;
+
+      let spawnX = state.camp.x - 240;
+      let spawnY = state.camp.y - 140;
+      for (let i = 0; i < 12; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const tx = state.camp.x + Math.cos(a) * 240;
+        const ty = state.camp.y + Math.sin(a) * 240;
+        if (!isWater(tx, ty) && tx > 80 && tx < WORLD_W - 80 && ty > 80 && ty < WORLD_H - 80) {
+          spawnX = tx;
+          spawnY = ty;
+          break;
+        }
+      }
+
+      state.cat.active = true;
+      state.cat.state = 'approaching';
+      state.cat.x = spawnX;
+      state.cat.y = spawnY;
+      state.cat.targetX = state.camp.x + 54;
+      state.cat.targetY = state.camp.y + 18;
+      state.cat.angle = Math.atan2(state.cat.targetY - spawnY, state.cat.targetX - spawnX);
+      state.cat.stateTimer = 0;
+      state.journal.catVisits = (state.journal.catVisits || 0) + 1;
+
+      setTimeout(() => {
+        if (state.cat.active && state.started) {
+          playSfx('meow');
+          showToast('A friendly stray tabby smells your cooking fish and trots toward the campfire!');
+        }
+      }, 650);
+    }
+
+    function spawnHeart(x, y) {
+      state.hearts.push({ x, y: y - 14, life: 0, maxLife: 1.8 });
+    }
+
+    function feedCat() {
+      if (!state.cat.active) return;
+      const px = state.onBike ? state.bike.x : state.player.x;
+      const py = state.onBike ? state.bike.y : state.player.y;
+      if (Math.hypot(px - state.cat.x, py - state.cat.y) > 95) {
+        showToast('Walk a little closer to the stray cat.');
+        return;
+      }
+      if (state.cat.state === 'napping' || state.cat.state === 'eating') {
+        showToast('The tabby is already full and cozy by the fire.');
+        return;
+      }
+      if (state.inventory.fish > 0) {
+        state.inventory.fish -= 1;
+      } else if (state.inventory.meals > 0) {
+        state.inventory.meals -= 1;
+      } else {
+        showToast('You need a fish or cooked meal to share with the cat.');
+        return;
+      }
+
+      state.cat.state = 'eating';
+      state.cat.stateTimer = 2.6;
+      state.journal.catFriendship = (state.journal.catFriendship || 0) + 2;
+      spawnHeart(state.cat.x, state.cat.y);
+      playSfx('meow');
+      showToast('You shared your fish! The tabby eats happily.');
+      saveGame(true);
+      updateHUD();
+    }
+
+    function petCat() {
+      if (!state.cat.active) return;
+      const px = state.onBike ? state.bike.x : state.player.x;
+      const py = state.onBike ? state.bike.y : state.player.y;
+      if (Math.hypot(px - state.cat.x, py - state.cat.y) > 95) {
+        showToast('Walk closer to pet the stray cat.');
+        return;
+      }
+      if (state.cat.petCooldown > 0) return;
+      state.cat.petCooldown = 1.6;
+      state.journal.catFriendship = (state.journal.catFriendship || 0) + 1;
+      spawnHeart(state.cat.x, state.cat.y);
+      playSfx('meow');
+      if (state.cat.state === 'waiting') {
+        state.cat.state = 'napping';
+        showToast('The tabby purrs softly and curls up beside the campfire.');
+      } else {
+        showToast('The tabby purrs warmly.');
+      }
+      saveGame(true);
+      updateHUD();
+    }
+
+    // =========================================================================
+    // TRAIL JOURNAL & HUD UPDATES
+    // =========================================================================
+    function openJournal() {
+      if (!state.started) return;
+      state.paused = true;
+      document.getElementById('j-nights').textContent = state.journal.nights;
+      document.getElementById('j-fish').textContent = state.journal.fishCaught;
+      document.getElementById('j-rabbits').textContent = state.journal.rabbitsCaught;
+      document.getElementById('j-meals').textContent = state.journal.mealsCooked;
+      document.getElementById('j-foraged').textContent = state.journal.foragedCount;
+      document.getElementById('j-wood').textContent = state.journal.woodGathered || 0;
+      document.getElementById('j-cat-visits').textContent = state.journal.catVisits || 0;
+      document.getElementById('j-cat-friend').textContent = getCatFriendshipLabel(state.journal.catFriendship || 0);
+      document.getElementById('j-camper').textContent = CHARACTER_LABELS[state.character] || 'Camper';
+      document.getElementById('j-biomes').textContent = state.journal.biomes.join(', ');
+      document.getElementById('j-species').textContent =
+        state.journal.species.length > 0 ? state.journal.species.join(', ') : 'None yet';
+      document.getElementById('modal-journal').classList.add('open');
+    }
+
+    function getTimeLabel(t) {
+      if (t < 0.22) return 'Dawn';
+      if (t < 0.42) return 'Morning';
+      if (t < 0.66) return 'Afternoon';
+      if (t < 0.80) return 'Golden Hour';
+      return 'Starlight';
+    }
+
+    function updateHUD() {
+      if (!state.started) return;
+      const px = state.onBike ? state.bike.x : state.player.x;
+      const py = state.onBike ? state.bike.y : state.player.y;
+      const biome = getBiomeAt(px, py);
+      if (!state.journal.biomes.includes(biome)) {
+        state.journal.biomes.push(biome);
+      }
+
+      document.getElementById('hud-day').textContent = `Day ${state.day} • ${getTimeLabel(state.timeOfDay)}`;
+      document.getElementById('hud-biome').textContent = biome;
+      document.getElementById('bar-warmth').style.width = Math.round(state.warmth) + '%';
+      document.getElementById('bar-battery').style.width = Math.round(state.battery) + '%';
+
+      document.getElementById('inv-fish').textContent = state.inventory.fish;
+      document.getElementById('inv-rabbit').textContent = state.inventory.rabbit;
+      document.getElementById('inv-forage').textContent = state.inventory.forage;
+      document.getElementById('inv-wood').textContent = state.inventory.wood || 0;
+      document.getElementById('inv-meals').textContent = state.inventory.meals;
+
+      document.getElementById('lbl-bike').textContent = state.onBike ? 'Dismount' : 'Ride Bike';
+      document.getElementById('lbl-fish').textContent = state.fishing.active
+        ? (state.fishing.biting ? 'Reel In!' : 'Stop Fish')
+        : 'Fish';
+
+      const nearCamp = state.camp && Math.hypot(px - state.camp.x, py - state.camp.y) < 105;
+      document.getElementById('lbl-camp').textContent = nearCamp ? 'Pack Camp' : 'Pitch Camp';
+      document.getElementById('btn-cook').style.display = nearCamp ? 'inline-flex' : 'none';
+      document.getElementById('btn-stoke').style.display = nearCamp ? 'inline-flex' : 'none';
+      document.getElementById('btn-rest').style.display = nearCamp ? 'inline-flex' : 'none';
+
+      const nearCat = state.cat.active && state.cat.state !== 'leaving' &&
+        Math.hypot(px - state.cat.x, py - state.cat.y) < 95;
+      document.getElementById('btn-feed-cat').style.display =
+        (nearCat && (state.cat.state === 'waiting' || state.cat.state === 'approaching')) ? 'inline-flex' : 'none';
+      document.getElementById('btn-pet-cat').style.display = nearCat ? 'inline-flex' : 'none';
+
+      const anyTrapReady = state.traps.some(t => t.ready && Math.hypot(px - t.x, py - t.y) < 75);
+      document.getElementById('lbl-trap').textContent = anyTrapReady ? 'Collect Trap' : 'Set Trap';
+    }
+
+    // =========================================================================
+    // INPUT HANDLING (KEYBOARD + MOBILE TOUCH D-PAD)
+    // =========================================================================
+    const keys = { up: false, down: false, left: false, right: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape') {
+        if (document.querySelector('.modal-backdrop.open')) {
+          closeModals();
+        } else if (state.started) {
+          openPause();
+        }
+        return;
+      }
+      if (!state.started || state.paused) return;
+
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
+      else if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
+      else if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+      else if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+      else if (e.code === 'KeyE') toggleBike();
+      else if (e.code === 'KeyC') handleCampAction();
+      else if (e.code === 'KeyF') handleFishAction();
+      else if (e.code === 'KeyT') handleTrapAction();
+      else if (e.code === 'KeyR') tryForage();
+      else if (e.code === 'KeyG') feedCat();
+      else if (e.code === 'KeyP') petCat();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
+      else if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = false;
+      else if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+      else if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+    });
+
+    document.querySelectorAll('.dpad-btn').forEach(btn => {
+      const dir = btn.dataset.dir;
+      const start = (ev) => { ev.preventDefault(); keys[dir] = true; };
+      const end = (ev) => { ev.preventDefault(); keys[dir] = false; };
+      btn.addEventListener('touchstart', start, { passive: false });
+      btn.addEventListener('touchend', end, { passive: false });
+      btn.addEventListener('touchcancel', end, { passive: false });
+      btn.addEventListener('mousedown', start);
+      btn.addEventListener('mouseup', end);
+      btn.addEventListener('mouseleave', end);
+    });
+
+    // =========================================================================
+    // SIMULATION UPDATE LOOP
+    // =========================================================================
+    function update(dt) {
+      if (!state.started || state.paused) return;
+
+      // Gentle day/night cycle (~6 minutes per full day)
+      state.timeOfDay += dt * 0.0028;
+      if (state.timeOfDay >= 1) {
+        state.timeOfDay -= 1;
+        state.day += 1;
+      }
+
+      // Movement
+      if (state.onBike) {
+        const accel = state.battery > 2 ? 230 : 120;
+        const maxSpd = state.battery > 2 ? 205 : 105;
+        if (keys.up) state.bike.speed = Math.min(maxSpd, state.bike.speed + accel * dt);
+        else if (keys.down) state.bike.speed = Math.max(-75, state.bike.speed - 190 * dt);
+        else state.bike.speed *= Math.pow(0.08, dt);
+
+        const turnFactor = Math.abs(state.bike.speed) > 8 ? 2.4 : 1.4;
+        if (keys.left) state.bike.angle -= turnFactor * dt;
+        if (keys.right) state.bike.angle += turnFactor * dt;
+
+        const nx = state.bike.x + Math.cos(state.bike.angle) * state.bike.speed * dt;
+        const ny = state.bike.y + Math.sin(state.bike.angle) * state.bike.speed * dt;
+        if (!isWater(nx, ny, 14) && nx > 50 && nx < WORLD_W - 50 && ny > 50 && ny < WORLD_H - 50) {
+          state.bike.x = nx;
+          state.bike.y = ny;
+        } else {
+          state.bike.speed *= -0.2;
+        }
+
+        // Articulated gear trailer hitch physics
+        const hitchX = state.bike.x - Math.cos(state.bike.angle) * 18;
+        const hitchY = state.bike.y - Math.sin(state.bike.angle) * 18;
+        const tdx = hitchX - state.trailer.x;
+        const tdy = hitchY - state.trailer.y;
+        const tdist = Math.hypot(tdx, tdy);
+        const desiredLen = 24;
+        if (tdist > 0.1) {
+          state.trailer.angle = Math.atan2(tdy, tdx);
+          if (tdist > desiredLen) {
+            state.trailer.x = hitchX - Math.cos(state.trailer.angle) * desiredLen;
+            state.trailer.y = hitchY - Math.sin(state.trailer.angle) * desiredLen;
+          }
+        }
+
+        // Battery drain while riding
+        if (Math.abs(state.bike.speed) > 20) {
+          state.battery = Math.max(0, state.battery - dt * 0.45);
+        }
+      } else {
+        // On foot
+        let mx = 0;
+        let my = 0;
+        if (keys.up) my -= 1;
+        if (keys.down) my += 1;
+        if (keys.left) mx -= 1;
+        if (keys.right) mx += 1;
+
+        if (mx !== 0 || my !== 0) {
+          if (state.fishing.active) state.fishing.active = false;
+          const len = Math.hypot(mx, my);
+          mx /= len;
+          my /= len;
+          const spd = 112;
+          const nx = state.player.x + mx * spd * dt;
+          const ny = state.player.y + my * spd * dt;
+          state.player.angle = Math.atan2(my, mx);
+          state.player.walkPhase += dt * 10;
+          if (!isWater(nx, ny, 10) && nx > 40 && nx < WORLD_W - 40 && ny > 40 && ny < WORLD_H - 40) {
+            state.player.x = nx;
+            state.player.y = ny;
+          }
+        }
+
+        // Solar trickle charge when parked in daylight
+        if (state.timeOfDay > 0.22 && state.timeOfDay < 0.76) {
+          state.battery = Math.min(100, state.battery + dt * 1.1);
+        }
+      }
+
+      const px = state.onBike ? state.bike.x : state.player.x;
+      const py = state.onBike ? state.bike.y : state.player.y;
+
+      // Smooth camera follow
+      state.camera.x += (px - state.camera.x) * Math.min(1, dt * 6);
+      state.camera.y += (py - state.camera.y) * Math.min(1, dt * 6);
+
+      // Warmth gentle decay or campfire warming
+      const nearFire = state.camp && state.camp.fireLit && Math.hypot(px - state.camp.x, py - state.camp.y) < 130;
+      if (state.camp && state.camp.stokedTimer > 0) {
+        state.camp.stokedTimer = Math.max(0, state.camp.stokedTimer - dt);
+      }
+      if (nearFire) {
+        state.warmth = Math.min(100, state.warmth + dt * 4.5);
+      } else {
+        state.warmth = Math.max(20, state.warmth - dt * 0.18);
+      }
+
+      // Update Traps
+      for (const trap of state.traps) {
+        if (!trap.ready) {
+          trap.timer -= dt;
+          if (trap.timer <= 0) {
+            trap.ready = true;
+            showToast('One of your woodland snares has caught something!');
+          }
+        }
+      }
+
+      // Regrow Forage Nodes & Firewood Piles
+      for (const node of worldProps.forageNodes) {
+        if (!node.available) {
+          node.regrowTimer -= dt;
+          if (node.regrowTimer <= 0) node.available = true;
+        }
+      }
+      for (const wnode of worldProps.woodNodes) {
+        if (!wnode.available) {
+          wnode.regrowTimer -= dt;
+          if (wnode.regrowTimer <= 0) wnode.available = true;
+        }
+      }
+
+      // Ambient Rabbits
+      for (const r of worldProps.rabbits) {
+        r.hopTimer -= dt;
+        if (r.hopTimer <= 0) {
+          r.hopping = !r.hopping;
+          r.hopTimer = r.hopping ? 0.6 + Math.random() * 0.6 : 2.0 + Math.random() * 3.0;
+          if (r.hopping) r.angle += (Math.random() - 0.5) * 2.2;
+        }
+        if (r.hopping) {
+          r.hopPhase = (r.hopPhase || 0) + dt * 11;
+          const nx = r.x + Math.cos(r.angle) * 32 * dt;
+          const ny = r.y + Math.sin(r.angle) * 32 * dt;
+          if (!isWater(nx, ny, 24) && nx > 80 && nx < WORLD_W - 80 && ny > 80 && ny < WORLD_H - 80) {
+            r.x = nx;
+            r.y = ny;
+          } else {
+            r.angle += Math.PI;
+          }
+        }
+      }
+
+      // Stray Cat AI Update
+      if (state.cat.active) {
+        state.cat.tailPhase += dt * 3.2;
+        if (state.cat.petCooldown > 0) state.cat.petCooldown = Math.max(0, state.cat.petCooldown - dt);
+
+        const playerFar = Math.hypot(px - state.cat.x, py - state.cat.y) > 460;
+        if ((!state.camp || playerFar) && state.cat.state !== 'leaving') {
+          state.cat.state = 'leaving';
+          const awayAngle = Math.atan2(state.cat.y - py, state.cat.x - px);
+          state.cat.targetX = state.cat.x + Math.cos(awayAngle) * 340;
+          state.cat.targetY = state.cat.y + Math.sin(awayAngle) * 340;
+        }
+
+        if (state.cat.state === 'approaching' || state.cat.state === 'leaving') {
+          const dx = state.cat.targetX - state.cat.x;
+          const dy = state.cat.targetY - state.cat.y;
+          const dist = Math.hypot(dx, dy);
+          const speed = state.cat.state === 'approaching' ? 62 : 55;
+          if (dist > 6) {
+            state.cat.angle = Math.atan2(dy, dx);
+            state.cat.x += (dx / dist) * speed * dt;
+            state.cat.y += (dy / dist) * speed * dt;
+            state.cat.walkPhase += dt * 11;
+          } else if (state.cat.state === 'approaching') {
+            state.cat.state = 'waiting';
+            state.cat.angle = Math.atan2(state.camp.y + 12 - state.cat.y, state.camp.x + 22 - state.cat.x);
+          } else {
+            state.cat.active = false;
+            state.cat.state = 'hidden';
+          }
+        } else if (state.cat.state === 'eating') {
+          state.cat.stateTimer -= dt;
+          if (state.cat.stateTimer <= 0) {
+            state.cat.state = 'napping';
+            showToast('The tabby curls up beside the warm embers and starts to purr.');
+          }
+        }
+      }
+
+      // Gently rising heart particles
+      for (let i = state.hearts.length - 1; i >= 0; i--) {
+        const h = state.hearts[i];
+        h.life += dt;
+        h.y -= dt * 18;
+        if (h.life >= h.maxLife) state.hearts.splice(i, 1);
+      }
+
+      // Fishing bite timer
+      if (state.fishing.active) {
+        if (!state.fishing.biting) {
+          state.fishing.biteTimer -= dt;
+          if (state.fishing.biteTimer <= 0) {
+            state.fishing.biting = true;
+            state.fishing.biteWindow = 4.2;
+            playSfx('forage');
+            showToast('A gentle tug on the line! Press F to reel it in.');
+          }
+        } else {
+          state.fishing.biteWindow -= dt;
+          if (state.fishing.biteWindow <= 0) {
+            state.fishing.biting = false;
+            state.fishing.biteTimer = 2.8 + Math.random() * 2.5;
+          }
+        }
+      }
+
+      updateAmbientAudio(dt);
+      updateHUD();
+    }
+
+    // =========================================================================
+    // RENDERING (v5 Procedural High-Craft 2D Canvas Engine)
+    // =========================================================================
+    const gfxCache = {
+      ready: false,
+      meadowPattern: null,
+      pinePattern: null,
+      amberPattern: null,
+      lakeDetails: []
+    };
+
+    function createTileCanvas(size, drawFn) {
+      const tc = document.createElement('canvas');
+      tc.width = size;
+      tc.height = size;
+      const tctx = tc.getContext('2d');
+      drawFn(tctx, size);
+      return tc;
+    }
+
+    function buildGroundPatterns() {
+      if (gfxCache.ready) return;
+
+      // 1. Sunlit Meadow seamless texture: layered turf, tiny grass tufts, clover & wildflower flecks
+      const meadowTile = createTileCanvas(256, (t, S) => {
+        const rand = mulberry32(10101);
+        t.fillStyle = '#536f4b';
+        t.fillRect(0, 0, S, S);
+        // Subtle mottled moss patches
+        for (let i = 0; i < 42; i++) {
+          const x = rand() * S;
+          const y = rand() * S;
+          const r = 12 + rand() * 28;
+          t.fillStyle = rand() > 0.5 ? 'rgba(98, 128, 78, 0.22)' : 'rgba(62, 86, 56, 0.20)';
+          t.beginPath();
+          t.ellipse(x, y, r, r * 0.72, rand() * Math.PI, 0, Math.PI * 2);
+          t.fill();
+        }
+        // Fine grass blade clusters
+        for (let i = 0; i < 190; i++) {
+          const x = rand() * S;
+          const y = rand() * S;
+          const h = 3.5 + rand() * 4.5;
+          t.strokeStyle = rand() > 0.45 ? 'rgba(122, 154, 96, 0.34)' : 'rgba(54, 78, 49, 0.34)';
+          t.lineWidth = 1.1;
+          t.beginPath();
+          t.moveTo(x, y);
+          t.lineTo(x + (rand() - 0.5) * 3.2, y - h);
+          t.moveTo(x + 2, y + 0.5);
+          t.lineTo(x + 2.5 + (rand() - 0.5) * 2.5, y - h * 0.8);
+          t.stroke();
+        }
+        // Tiny clover & meadow wildflowers
+        for (let i = 0; i < 26; i++) {
+          const x = rand() * S;
+          const y = rand() * S;
+          const pick = rand();
+          t.fillStyle = pick > 0.65 ? 'rgba(242, 232, 184, 0.58)' : (pick > 0.3 ? 'rgba(235, 198, 122, 0.52)' : 'rgba(220, 210, 232, 0.45)');
+          t.beginPath();
+          t.arc(x, y, 1.3 + rand() * 0.8, 0, Math.PI * 2);
+          t.fill();
+        }
+      });
+
+      // 2. Whispering Pines seamless texture: cool moss, dappled pine shadow & fallen needles
+      const pineTile = createTileCanvas(256, (t, S) => {
+        const rand = mulberry32(20202);
+        t.fillStyle = '#3f5742';
+        t.fillRect(0, 0, S, S);
+        for (let i = 0; i < 40; i++) {
+          const x = rand() * S;
+          const y = rand() * S;
+          const r = 14 + rand() * 30;
+          t.fillStyle = rand() > 0.5 ? 'rgba(72, 100, 72, 0.22)' : 'rgba(38, 56, 42, 0.24)';
+          t.beginPath();
+          t.ellipse(x, y, r, r * 0.78, rand() * Math.PI, 0, Math.PI * 2);
+          t.fill();
+        }
+        // Soft fern/pine needle scatter
+        for (let i = 0; i < 220; i++) {
+          const x = rand() * S;
+          const y = rand() * S;
+          const a = rand() * Math.PI * 2;
+          const len = 3 + rand() * 4.5;
+          t.strokeStyle = rand() > 0.4 ? 'rgba(138, 114, 78, 0.28)' : 'rgba(92, 122, 86, 0.26)';
+          t.lineWidth = 0.9;
+          t.beginPath();
+          t.moveTo(x, y);
+          t.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+          t.stroke();
+        }
+      });
+
+      // 3. Amber Ridge seamless texture: warm olive grass & fallen golden-ochre birch leaves
+      const amberTile = createTileCanvas(256, (t, S) => {
+        const rand = mulberry32(30303);
+        t.fillStyle = '#6c6d47';
+        t.fillRect(0, 0, S, S);
+        for (let i = 0; i < 44; i++) {
+          const x = rand() * S;
+          const y = rand() * S;
+          const r = 14 + rand() * 28;
+          t.fillStyle = rand() > 0.5 ? 'rgba(138, 126, 76, 0.22)' : 'rgba(84, 88, 54, 0.20)';
+          t.beginPath();
+          t.ellipse(x, y, r, r * 0.7, rand() * Math.PI, 0, Math.PI * 2);
+          t.fill();
+        }
+        // Fallen golden/amber birch leaves
+        for (let i = 0; i < 110; i++) {
+          const x = rand() * S;
+          const y = rand() * S;
+          const a = rand() * Math.PI * 2;
+          t.save();
+          t.translate(x, y);
+          t.rotate(a);
+          const pick = rand();
+          t.fillStyle = pick > 0.6 ? 'rgba(216, 174, 86, 0.48)' : (pick > 0.25 ? 'rgba(186, 126, 62, 0.42)' : 'rgba(154, 152, 74, 0.40)');
+          t.beginPath();
+          t.ellipse(0, 0, 2.7 + rand() * 1.4, 1.4 + rand() * 0.7, 0, 0, Math.PI * 2);
+          t.fill();
+          t.restore();
+        }
+      });
+
+      gfxCache.meadowPattern = ctx.createPattern(meadowTile, 'repeat');
+      gfxCache.pinePattern = ctx.createPattern(pineTile, 'repeat');
+      gfxCache.amberPattern = ctx.createPattern(amberTile, 'repeat');
+
+      // Precompute deterministic lake shorelines details (pebbles, reeds, lily pads, fish silhouettes)
+      gfxCache.lakeDetails = LAKES.map((lake, idx) => {
+        const rand = mulberry32(9100 + idx * 777);
+        const pebbles = [];
+        for (let i = 0; i < 58; i++) {
+          const a = (i / 58) * Math.PI * 2 + (rand() - 0.5) * 0.14;
+          const h = lakeHarmonic(lake.seed, a);
+          const distOffset = 4 + rand() * 17;
+          const px = lake.x + Math.cos(a) * (lake.rx * h + distOffset);
+          const py = lake.y + Math.sin(a) * (lake.ry * h + distOffset);
+          pebbles.push({
+            x: px, y: py,
+            rx: 2.2 + rand() * 4.2,
+            ry: 1.7 + rand() * 2.8,
+            rot: rand() * Math.PI,
+            tone: rand()
+          });
+        }
+
+        const reeds = [];
+        const clusterCount = 7;
+        for (let c = 0; c < clusterCount; c++) {
+          const baseA = rand() * Math.PI * 2;
+          const h = lakeHarmonic(lake.seed, baseA);
+          const cx = lake.x + Math.cos(baseA) * (lake.rx * h - 1 + (rand() - 0.5) * 6);
+          const cy = lake.y + Math.sin(baseA) * (lake.ry * h - 1 + (rand() - 0.5) * 6);
+          const blades = [];
+          const count = 4 + Math.floor(rand() * 4);
+          for (let b = 0; b < count; b++) {
+            blades.push({
+              ox: (rand() - 0.5) * 18,
+              oy: (rand() - 0.5) * 12,
+              len: 12 + rand() * 10,
+              lean: (rand() - 0.5) * 0.55,
+              cattail: rand() > 0.52,
+              phase: rand() * Math.PI * 2
+            });
+          }
+          reeds.push({ x: cx, y: cy, blades });
+        }
+
+        const lilyPads = [];
+        for (let i = 0; i < 16; i++) {
+          const a = rand() * Math.PI * 2;
+          const h = lakeHarmonic(lake.seed, a);
+          const rFrac = 0.56 + rand() * 0.30;
+          lilyPads.push({
+            x: lake.x + Math.cos(a) * lake.rx * h * rFrac,
+            y: lake.y + Math.sin(a) * lake.ry * h * rFrac,
+            r: 5.5 + rand() * 4.5,
+            rot: rand() * Math.PI * 2,
+            flower: rand() > 0.62,
+            flowerHue: rand() > 0.45 ? 'pink' : 'cream',
+            phase: rand() * Math.PI * 2
+          });
+        }
+
+        const fish = [];
+        for (let i = 0; i < 6; i++) {
+          fish.push({
+            baseAngle: rand() * Math.PI * 2,
+            rFracX: 0.24 + rand() * 0.46,
+            rFracY: 0.22 + rand() * 0.44,
+            speed: (0.08 + rand() * 0.08) * (rand() > 0.5 ? 1 : -1),
+            size: 6.5 + rand() * 4.5,
+            phase: rand() * Math.PI * 2
+          });
+        }
+
+        return { pebbles, reeds, lilyPads, fish };
+      });
+
+      gfxCache.ready = true;
+    }
+
+    function traceLakePath(c, lake, pad = 0, rippleAmp = 0, nowSec = 0) {
+      const steps = 64;
+      c.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const h = lakeHarmonic(lake.seed || 0, a);
+        const rip = rippleAmp ? Math.sin(a * 7 + nowSec * 1.15 + lake.seed) * rippleAmp : 0;
+        const px = lake.x + Math.cos(a) * (lake.rx * h + pad + rip);
+        const py = lake.y + Math.sin(a) * (lake.ry * h + pad + rip);
+        if (i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.closePath();
+    }
+
+    function drawLakes(c, camX, camY, w, h, nowSec) {
+      for (let idx = 0; idx < LAKES.length; idx++) {
+        const lake = LAKES[idx];
+        if (
+          lake.x + lake.rx + 80 < camX ||
+          lake.x - lake.rx - 80 > camX + w ||
+          lake.y + lake.ry + 80 < camY ||
+          lake.y - lake.ry - 80 > camY + h
+        ) {
+          continue;
+        }
+        const details = gfxCache.lakeDetails[idx];
+
+        // 1. Soft grassy bank blending into soil
+        traceLakePath(c, lake, 32);
+        c.fillStyle = 'rgba(72, 96, 62, 0.55)';
+        c.fill();
+
+        // 2. Dry sandy outer shore
+        traceLakePath(c, lake, 20);
+        c.fillStyle = '#a89672';
+        c.fill();
+
+        // 3. Damp dark sand / silt rim
+        traceLakePath(c, lake, 8);
+        c.fillStyle = '#75664b';
+        c.fill();
+
+        // 4. Scattered shoreline pebbles
+        for (const p of details.pebbles) {
+          c.save();
+          c.translate(p.x, p.y);
+          c.rotate(p.rot);
+          c.fillStyle = p.tone > 0.65 ? '#9e9c92' : (p.tone > 0.3 ? '#7f7d74' : '#66635b');
+          c.beginPath();
+          c.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = 'rgba(255,255,255,0.18)';
+          c.beginPath();
+          c.ellipse(-p.rx * 0.25, -p.ry * 0.25, p.rx * 0.45, p.ry * 0.38, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+
+        // 5. Clipped layered water body with translucent shallow teal -> mid blue -> deep slate center
+        c.save();
+        traceLakePath(c, lake, 0);
+        c.clip();
+
+        const wGrad = c.createRadialGradient(
+          lake.x - lake.rx * 0.14, lake.y - lake.ry * 0.14, Math.min(lake.rx, lake.ry) * 0.08,
+          lake.x, lake.y, Math.max(lake.rx, lake.ry) * 1.05
+        );
+        wGrad.addColorStop(0, '#2a566b');
+        wGrad.addColorStop(0.55, '#3b7388');
+        wGrad.addColorStop(0.84, '#5a99a3');
+        wGrad.addColorStop(1, '#79b3b2');
+        c.fillStyle = wGrad;
+        c.fillRect(lake.x - lake.rx - 40, lake.y - lake.ry - 40, (lake.rx + 40) * 2, (lake.ry + 40) * 2);
+
+        // Subtle underwater fish silhouettes gliding lazily
+        for (const f of details.fish) {
+          const ang = f.baseAngle + nowSec * f.speed;
+          const fx = lake.x + Math.cos(ang) * lake.rx * f.rFracX;
+          const fy = lake.y + Math.sin(ang) * lake.ry * f.rFracY;
+          const heading = ang + (f.speed > 0 ? Math.PI / 2 : -Math.PI / 2);
+          const wag = Math.sin(nowSec * 4.2 + f.phase) * 0.22;
+          c.save();
+          c.translate(fx, fy);
+          c.rotate(heading);
+          c.fillStyle = 'rgba(20, 44, 56, 0.28)';
+          c.beginPath();
+          c.ellipse(0, 0, f.size, f.size * 0.36, 0, 0, Math.PI * 2);
+          c.fill();
+          // Tail fin
+          c.beginPath();
+          c.moveTo(-f.size * 0.8, 0);
+          c.lineTo(-f.size * 1.55, -f.size * 0.38 + wag * f.size);
+          c.lineTo(-f.size * 1.55, f.size * 0.38 + wag * f.size);
+          c.closePath();
+          c.fill();
+          c.restore();
+        }
+
+        // Animated gentle shoreline lapping ripples
+        for (let r = 0; r < 2; r++) {
+          const phase = ((nowSec * 0.24 + r * 0.5) % 1);
+          const inset = -4 - phase * 26;
+          const alpha = (1 - phase) * 0.26;
+          traceLakePath(c, lake, inset, 2.2, nowSec);
+          c.strokeStyle = `rgba(220, 245, 245, ${alpha.toFixed(3)})`;
+          c.lineWidth = 1.6;
+          c.stroke();
+        }
+
+        // Soft drifting sunlight shimmer / caustic streaks
+        c.strokeStyle = 'rgba(228, 246, 248, 0.14)';
+        c.lineCap = 'round';
+        c.lineWidth = 2;
+        for (let s = 0; s < 10; s++) {
+          const sx = lake.x + Math.sin(s * 2.1 + nowSec * 0.18 + lake.seed) * lake.rx * 0.62;
+          const sy = lake.y + Math.cos(s * 1.7 + nowSec * 0.14 - lake.seed) * lake.ry * 0.56;
+          const len = 14 + Math.sin(nowSec * 0.9 + s) * 6;
+          c.beginPath();
+          c.moveTo(sx - len * 0.5, sy);
+          c.quadraticCurveTo(sx, sy - 2.5, sx + len * 0.5, sy);
+          c.stroke();
+        }
+
+        // Floating lily pads & occasional blossoms
+        for (const lp of details.lilyPads) {
+          const driftX = Math.sin(nowSec * 0.4 + lp.phase) * 1.6;
+          const driftY = Math.cos(nowSec * 0.35 + lp.phase) * 1.1;
+          c.save();
+          c.translate(lp.x + driftX, lp.y + driftY);
+          c.rotate(lp.rot + Math.sin(nowSec * 0.25 + lp.phase) * 0.08);
+          // Shadow under pad
+          c.fillStyle = 'rgba(18, 42, 50, 0.26)';
+          c.beginPath();
+          c.arc(1, 1.5, lp.r, 0.18, Math.PI * 2 - 0.18);
+          c.lineTo(0, 0);
+          c.closePath();
+          c.fill();
+          // Pad leaf
+          c.fillStyle = '#477a52';
+          c.beginPath();
+          c.arc(0, 0, lp.r, 0.2, Math.PI * 2 - 0.2);
+          c.lineTo(0, 0);
+          c.closePath();
+          c.fill();
+          c.strokeStyle = 'rgba(130, 178, 118, 0.45)';
+          c.lineWidth = 0.8;
+          c.beginPath();
+          c.arc(0, 0, lp.r * 0.68, 0.5, Math.PI * 2 - 0.5);
+          c.stroke();
+          // Occasional blossom
+          if (lp.flower) {
+            const pCol = lp.flowerHue === 'pink' ? '#f2bfd0' : '#f7f1de';
+            for (let k = 0; k < 5; k++) {
+              const pa = (k / 5) * Math.PI * 2;
+              c.fillStyle = pCol;
+              c.beginPath();
+              c.ellipse(Math.cos(pa) * 2.5, Math.sin(pa) * 2.5, 2.3, 1.2, pa, 0, Math.PI * 2);
+              c.fill();
+            }
+            c.fillStyle = '#e8c45a';
+            c.beginPath();
+            c.arc(0, 0, 1.4, 0, Math.PI * 2);
+            c.fill();
+          }
+          c.restore();
+        }
+
+        c.restore(); // End water clip
+
+        // Subtle crisp inner water edge line
+        traceLakePath(c, lake, 0);
+        c.strokeStyle = 'rgba(218, 240, 238, 0.25)';
+        c.lineWidth = 1.4;
+        c.stroke();
+
+        // Swaying cattails / shoreline reeds
+        for (const cl of details.reeds) {
+          for (const b of cl.blades) {
+            const sway = Math.sin(nowSec * 1.4 + b.phase) * 2.6;
+            const bx = cl.x + b.ox;
+            const by = cl.y + b.oy;
+            const tx = bx + Math.sin(b.lean) * b.len + sway;
+            const ty = by - b.len * 0.85;
+            c.strokeStyle = '#4e6f40';
+            c.lineWidth = 1.8;
+            c.lineCap = 'round';
+            c.beginPath();
+            c.moveTo(bx, by);
+            c.quadraticCurveTo(bx + sway * 0.4, (by + ty) * 0.5, tx, ty);
+            c.stroke();
+            if (b.cattail) {
+              c.strokeStyle = '#5c3c24';
+              c.lineWidth = 3.6;
+              c.beginPath();
+              const cx1 = bx + (tx - bx) * 0.62;
+              const cy1 = by + (ty - by) * 0.62;
+              const cx2 = bx + (tx - bx) * 0.88;
+              const cy2 = by + (ty - by) * 0.88;
+              c.moveTo(cx1, cy1);
+              c.lineTo(cx2, cy2);
+              c.stroke();
+            }
+          }
+        }
+      }
+    }
+
+    function drawTree(c, tree, nowSec) {
+      const sway = Math.sin(nowSec * 0.9 + (tree.swayPhase || 0)) * 2.1;
+      const r = tree.r;
+      const seed = tree.seed || 0;
+
+      // Grounded directional contact shadow (stretched opposite warm top-left sunlight)
+      c.fillStyle = 'rgba(18, 28, 18, 0.22)';
+      c.beginPath();
+      c.ellipse(tree.x + r * 0.34, tree.y + r * 0.36, r * 1.05, r * 0.72, 0.28, 0, Math.PI * 2);
+      c.fill();
+
+      c.save();
+      c.translate(tree.x, tree.y);
+
+      if (tree.type === 'pine') {
+        // Subtle trunk peek at bottom
+        c.fillStyle = '#4f3a29';
+        c.fillRect(-2.5, r * 0.25, 5, r * 0.45);
+
+        // Multi-tiered star/scalloped evergreen boughs
+        const tiers = [
+          { scale: 1.08, points: 9, col: '#1f3827', oy: 1, rot: seed },
+          { scale: 0.86, points: 8, col: '#2d4f38', oy: -1.5, rot: seed + 0.38 },
+          { scale: 0.62, points: 7, col: '#3e6848', oy: -4, rot: seed + 0.75 },
+          { scale: 0.38, points: 6, col: '#56855c', oy: -6.5, rot: seed + 1.1 }
+        ];
+        for (let ti = 0; ti < tiers.length; ti++) {
+          const tier = tiers[ti];
+          const offX = sway * (0.25 + ti * 0.25);
+          c.save();
+          c.translate(offX - ti * 0.8, tier.oy);
+          c.fillStyle = tier.col;
+          c.beginPath();
+          const tr = r * tier.scale;
+          for (let i = 0; i < tier.points * 2; i++) {
+            const a = (i / (tier.points * 2)) * Math.PI * 2 + tier.rot;
+            const rad = i % 2 === 0 ? tr : tr * 0.68;
+            const px = Math.cos(a) * rad;
+            const py = Math.sin(a) * rad;
+            if (i === 0) c.moveTo(px, py);
+            else c.lineTo(px, py);
+          }
+          c.closePath();
+          c.fill();
+          c.restore();
+        }
+        // Subtle sunlit pine needle accent strokes near top-left crown
+        c.strokeStyle = 'rgba(132, 176, 120, 0.38)';
+        c.lineWidth = 1.2;
+        for (let i = 0; i < 4; i++) {
+          const a = -2.4 + i * 0.55;
+          c.beginPath();
+          c.moveTo(sway - 2, -6);
+          c.lineTo(sway - 2 + Math.cos(a) * r * 0.42, -6 + Math.sin(a) * r * 0.42);
+          c.stroke();
+        }
+      } else if (tree.type === 'birch') {
+        // Scattered fallen golden leaves around base
+        const leafRand = mulberry32(Math.floor(seed * 100) + 17);
+        for (let i = 0; i < 5; i++) {
+          const la = leafRand() * Math.PI * 2;
+          const ld = r * (0.75 + leafRand() * 0.55);
+          c.fillStyle = leafRand() > 0.5 ? 'rgba(218, 174, 78, 0.55)' : 'rgba(182, 134, 58, 0.48)';
+          c.beginPath();
+          c.ellipse(Math.cos(la) * ld, Math.sin(la) * ld, 2.6, 1.5, leafRand() * Math.PI, 0, Math.PI * 2);
+          c.fill();
+        }
+        // Pale birch trunk peek with dark horizontal lenticels
+        c.fillStyle = '#ddd7cb';
+        c.fillRect(-3, r * 0.12, 6, r * 0.56);
+        c.fillStyle = '#47433d';
+        c.fillRect(-3, r * 0.28, 3.5, 1.2);
+        c.fillRect(-0.5, r * 0.46, 3.5, 1.2);
+
+        // Feathery golden-amber & chartreuse canopy clusters
+        const lobes = [
+          { dx: 0, dy: 0, rad: r * 0.78, col: '#847837' },
+          { dx: -r * 0.42, dy: r * 0.16, rad: r * 0.52, col: '#9e8d3e' },
+          { dx: r * 0.42, dy: r * 0.12, rad: r * 0.50, col: '#968339' },
+          { dx: -r * 0.18, dy: -r * 0.36, rad: r * 0.56, col: '#b8a449' },
+          { dx: r * 0.22, dy: -r * 0.24, rad: r * 0.46, col: '#c7aa4c' },
+          { dx: -r * 0.24, dy: -r * 0.22, rad: r * 0.40, col: '#dbc05c' }
+        ];
+        for (let i = 0; i < lobes.length; i++) {
+          const lb = lobes[i];
+          const off = sway * (0.4 + i * 0.1);
+          c.fillStyle = lb.col;
+          c.beginPath();
+          c.arc(lb.dx + off, lb.dy, lb.rad, 0, Math.PI * 2);
+          c.fill();
+        }
+      } else {
+        // Oak: lush scalloped multi-lobe canopy with warm dappled sunlit leaf highlights
+        c.fillStyle = '#523b2a';
+        c.fillRect(-3.2, r * 0.22, 6.4, r * 0.45);
+
+        const oliveShift = (tree.tint || 0.5) > 0.72;
+        const cDark = oliveShift ? '#324d31' : '#294730';
+        const cMid = oliveShift ? '#4a6e3e' : '#3a6140';
+        const cLight = oliveShift ? '#6d8f4f' : '#53804e';
+        const cSun = oliveShift ? '#8ba65f' : '#739e5d';
+
+        // Outer scalloped shadow lobes
+        c.fillStyle = cDark;
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + seed;
+          c.beginPath();
+          c.arc(Math.cos(a) * r * 0.46 + sway * 0.35, Math.sin(a) * r * 0.42, r * 0.58, 0, Math.PI * 2);
+          c.fill();
+        }
+        // Mid canopy pockets
+        c.fillStyle = cMid;
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 + seed + 0.4;
+          c.beginPath();
+          c.arc(Math.cos(a) * r * 0.36 + sway * 0.65 - 1.5, Math.sin(a) * r * 0.34 - 2, r * 0.50, 0, Math.PI * 2);
+          c.fill();
+        }
+        // Warm sunlit top-left leaf clusters
+        c.fillStyle = cLight;
+        c.beginPath();
+        c.arc(-r * 0.22 + sway * 0.85, -r * 0.24, r * 0.44, 0, Math.PI * 2);
+        c.arc(r * 0.12 + sway * 0.8, -r * 0.28, r * 0.34, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = cSun;
+        c.beginPath();
+        c.arc(-r * 0.28 + sway * 0.95, -r * 0.30, r * 0.25, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      c.restore();
+    }
+
+    function drawRock(c, rock) {
+      c.save();
+      c.translate(rock.x, rock.y);
+      c.rotate(rock.rot);
+      const rx = rock.rx;
+      const ry = rock.ry;
+
+      // Grounded shadow
+      c.fillStyle = 'rgba(0,0,0,0.22)';
+      c.beginPath();
+      c.ellipse(2.5, 3.2, rx * 1.04, ry * 0.96, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Base stone silhouette (faceted polygon feel)
+      c.fillStyle = '#696e68';
+      c.beginPath();
+      c.moveTo(-rx, 0);
+      c.lineTo(-rx * 0.55, -ry * 0.9);
+      c.lineTo(rx * 0.45, -ry * 0.85);
+      c.lineTo(rx, -ry * 0.15);
+      c.lineTo(rx * 0.65, ry * 0.82);
+      c.lineTo(-rx * 0.48, ry * 0.92);
+      c.closePath();
+      c.fill();
+
+      // Shaded lower-right facet
+      c.fillStyle = '#535852';
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(rx, -ry * 0.15);
+      c.lineTo(rx * 0.65, ry * 0.82);
+      c.lineTo(-rx * 0.48, ry * 0.92);
+      c.closePath();
+      c.fill();
+
+      // Sunlit upper-left facet
+      c.fillStyle = '#8b9188';
+      c.beginPath();
+      c.moveTo(-rx * 0.88, -ry * 0.05);
+      c.lineTo(-rx * 0.48, -ry * 0.8);
+      c.lineTo(rx * 0.35, -ry * 0.72);
+      c.lineTo(0, -ry * 0.05);
+      c.closePath();
+      c.fill();
+
+      // Cozy moss patch
+      if (rock.moss) {
+        c.fillStyle = 'rgba(92, 128, 72, 0.82)';
+        c.beginPath();
+        c.ellipse(-rx * 0.32, -ry * 0.42, rx * 0.36, ry * 0.28, -0.35, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    function drawFirewood(c, wnode) {
+      c.save();
+      c.translate(wnode.x, wnode.y);
+      c.rotate(wnode.rot);
+      // Soft ground shadow
+      c.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      c.beginPath();
+      c.ellipse(1.5, 3.5, 13, 6.8, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Bottom log
+      c.fillStyle = '#63432b';
+      c.beginPath();
+      c.roundRect(-11, -2.5, 22, 5.2, 2);
+      c.fill();
+      // Bark ridges
+      c.strokeStyle = '#3d2819';
+      c.lineWidth = 0.9;
+      c.beginPath();
+      c.moveTo(-7, -1); c.lineTo(5, -1);
+      c.moveTo(-4, 1.2); c.lineTo(7, 1.2);
+      c.stroke();
+
+      // Crossed upper split log
+      c.save();
+      c.rotate(0.28);
+      c.fillStyle = '#7b5539';
+      c.beginPath();
+      c.roundRect(-10, -5, 20, 4.6, 1.8);
+      c.fill();
+      // End grain with growth ring
+      c.fillStyle = '#cca67a';
+      c.beginPath();
+      c.ellipse(9.5, -2.7, 2, 2.3, 0, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#8c6642';
+      c.lineWidth = 0.6;
+      c.beginPath();
+      c.arc(9.5, -2.7, 1, 0, Math.PI * 2);
+      c.stroke();
+      // Moss accent
+      c.fillStyle = '#668a52';
+      c.beginPath();
+      c.arc(-4.5, -4, 2.3, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      c.restore();
+    }
+
+    function drawForageNode(c, node, nowSec) {
+      c.save();
+      c.translate(node.x, node.y);
+      const sway = Math.sin(nowSec * 1.45 + (node.seed || 0)) * 0.9;
+
+      if (node.type === 'berry') {
+        // Grounded soft shadow
+        c.fillStyle = 'rgba(0,0,0,0.20)';
+        c.beginPath();
+        c.ellipse(2, 4, 12.5, 8.5, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Tiny bramble twigs peeking beneath
+        c.strokeStyle = '#4e3927';
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(-6, 4); c.lineTo(0, 0);
+        c.moveTo(6, 3); c.lineTo(1, -2);
+        c.stroke();
+
+        // Serrated multi-tone leafy shrub
+        const leaves = [
+          { x: -5, y: 1.5, r: 6.4, col: '#24422a' },
+          { x: 5.5, y: 1.5, r: 6.2, col: '#24422a' },
+          { x: 0, y: -4, r: 6.8, col: '#2c5233' },
+          { x: -3.2, y: -1.5, r: 5.2, col: '#3b6b41' },
+          { x: 3.4, y: -1.8, r: 5.0, col: '#407346' },
+          { x: 0.2, y: -3.2, r: 4.5, col: '#4f8551' }
+        ];
+        for (const lf of leaves) {
+          c.fillStyle = lf.col;
+          c.beginPath();
+          c.ellipse(lf.x + sway * 0.35, lf.y, lf.r, lf.r * 0.82, 0.25, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        // Plump clustered glossy berries
+        let berryCol = '#3b2452'; // Wild Blackberries (dark plum/violet)
+        let midCol = '#5a3a7a';
+        let hiCol = '#b8a3db';
+        if (node.kind === 'Trail Blueberries') {
+          berryCol = '#35507d';
+          midCol = '#5476ad';
+          hiCol = '#b3ccf0';
+        } else if (node.kind === 'Wild Raspberries') {
+          berryCol = '#a32f44';
+          midCol = '#c94c60';
+          hiCol = '#f2a2ae';
+        }
+
+        const dots = [[-5, 0.5], [-0.5, -4.5], [4.8, 0.2], [-1.6, 2.8], [2.6, -2.5], [1.4, 2.4]];
+        for (const [bx, by] of dots) {
+          const rx = bx + sway * 0.4;
+          c.fillStyle = berryCol;
+          c.beginPath();
+          c.arc(rx, by, 2.5, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = midCol;
+          c.beginPath();
+          c.arc(rx - 0.3, by - 0.3, 1.7, 0, Math.PI * 2);
+          c.fill();
+          // Tiny calyx dot & glossy specular highlight
+          c.fillStyle = hiCol;
+          c.beginPath();
+          c.arc(rx - 0.8, by - 0.9, 0.72, 0, Math.PI * 2);
+          c.fill();
+        }
+      } else if (node.type === 'mushroom') {
+        // Forest floor moss tuft base + soft shadow
+        c.fillStyle = 'rgba(0,0,0,0.18)';
+        c.beginPath();
+        c.ellipse(1.5, 4.5, 10.5, 5.5, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = 'rgba(72, 108, 60, 0.65)';
+        c.beginPath();
+        c.ellipse(0, 3.5, 9, 4.5, 0, 0, Math.PI * 2);
+        c.fill();
+
+        const isChanterelle = node.kind === 'Chanterelles';
+        const shrooms = [[-4.8, 2, 0.82], [4.2, 2.4, 0.72], [0, -0.8, 1.05]];
+
+        for (const [mx, my, sc] of shrooms) {
+          if (isChanterelle) {
+            // Warm golden-apricot wavy fluted chanterelle
+            c.fillStyle = '#e0b868';
+            c.beginPath();
+            c.moveTo(mx - 1.4 * sc, my + 4.8 * sc);
+            c.quadraticCurveTo(mx - 2.4 * sc, my + 1.5 * sc, mx - 4.8 * sc, my - 0.5 * sc);
+            c.lineTo(mx + 4.8 * sc, my - 0.5 * sc);
+            c.quadraticCurveTo(mx + 2.4 * sc, my + 1.5 * sc, mx + 1.4 * sc, my + 4.8 * sc);
+            c.closePath();
+            c.fill();
+            // Fluted wavy golden cap
+            c.fillStyle = '#db9232';
+            c.beginPath();
+            c.ellipse(mx, my - 0.8 * sc, 5.4 * sc, 2.8 * sc, 0, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#f2bc61';
+            c.beginPath();
+            c.ellipse(mx - 0.8 * sc, my - 1.3 * sc, 3.2 * sc, 1.4 * sc, -0.2, 0, Math.PI * 2);
+            c.fill();
+            // Subtle gill crease lines
+            c.strokeStyle = 'rgba(148, 86, 22, 0.45)';
+            c.lineWidth = 0.7;
+            c.beginPath();
+            c.moveTo(mx - 2.2 * sc, my + 0.5 * sc); c.lineTo(mx - 0.8 * sc, my + 2.8 * sc);
+            c.moveTo(mx + 2.2 * sc, my + 0.5 * sc); c.lineTo(mx + 0.8 * sc, my + 2.8 * sc);
+            c.stroke();
+          } else {
+            // Plump chestnut porcini with creamy thick tapered stem
+            c.fillStyle = '#e8dec9';
+            c.beginPath();
+            c.moveTo(mx - 2.3 * sc, my + 4.8 * sc);
+            c.quadraticCurveTo(mx - 2.6 * sc, my + 2.2 * sc, mx - 1.7 * sc, my);
+            c.lineTo(mx + 1.7 * sc, my);
+            c.quadraticCurveTo(mx + 2.6 * sc, my + 2.2 * sc, mx + 2.3 * sc, my + 4.8 * sc);
+            c.closePath();
+            c.fill();
+            // Dark underside shadow
+            c.fillStyle = '#5c402c';
+            c.beginPath();
+            c.ellipse(mx, my + 0.3 * sc, 5.0 * sc, 1.4 * sc, 0, 0, Math.PI * 2);
+            c.fill();
+            // Rich domed chestnut cap
+            c.fillStyle = '#854e30';
+            c.beginPath();
+            c.ellipse(mx, my, 5.3 * sc, 3.9 * sc, 0, Math.PI, Math.PI * 2);
+            c.lineTo(mx + 5.3 * sc, my + 0.4 * sc);
+            c.lineTo(mx - 5.3 * sc, my + 0.4 * sc);
+            c.closePath();
+            c.fill();
+            // Pale rim & soft sunlit matte highlight
+            c.strokeStyle = 'rgba(224, 198, 164, 0.55)';
+            c.lineWidth = 0.8;
+            c.beginPath();
+            c.arc(mx, my, 4.9 * sc, Math.PI * 1.05, Math.PI * 1.95);
+            c.stroke();
+            c.fillStyle = 'rgba(210, 152, 114, 0.55)';
+            c.beginPath();
+            c.ellipse(mx - 1.6 * sc, my - 1.8 * sc, 1.8 * sc, 1.1 * sc, -0.35, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      } else if (node.type === 'herb') {
+        // Distinct Wild Herb silhouettes with gentle breeze sway
+        c.fillStyle = 'rgba(0,0,0,0.16)';
+        c.beginPath();
+        c.ellipse(1, 3.5, 9.5, 4.8, 0, 0, Math.PI * 2);
+        c.fill();
+
+        if (node.kind === 'Wild Mint') {
+          // Paired rounded serrated bright green leaves
+          c.strokeStyle = '#3f6e3c';
+          c.lineWidth = 1.4;
+          for (let i = -1; i <= 1; i++) {
+            const stemX = i * 4;
+            c.beginPath();
+            c.moveTo(stemX, 2);
+            c.quadraticCurveTo(stemX + sway * 0.6, -4, stemX + sway, -8 + Math.abs(i) * 2);
+            c.stroke();
+            const topY = -6.5 + Math.abs(i) * 2;
+            c.fillStyle = '#5fa058';
+            c.beginPath();
+            c.ellipse(stemX - 2.4 + sway * 0.7, topY + 2, 2.8, 1.8, -0.4, 0, Math.PI * 2);
+            c.ellipse(stemX + 2.4 + sway * 0.7, topY + 2, 2.8, 1.8, 0.4, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#7ec270';
+            c.beginPath();
+            c.ellipse(stemX + sway, topY - 1.2, 2.2, 2.4, 0, 0, Math.PI * 2);
+            c.fill();
+          }
+        } else if (node.kind === 'Cedar Sage') {
+          // Soft silvery-sage lance leaves
+          const sageCols = ['#6c8f78', '#89ad95', '#a6c4ad'];
+          for (let i = -2; i <= 2; i++) {
+            c.save();
+            c.rotate(i * 0.34 + sway * 0.04);
+            c.fillStyle = sageCols[(Math.abs(i) + 1) % 3];
+            c.beginPath();
+            c.ellipse(0, -5.2, 2.0, 6.2, 0, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+          }
+          // Soft cream blossom tips
+          c.fillStyle = '#f0ead2';
+          c.beginPath();
+          c.arc(-3 + sway * 0.6, -8.5, 1.2, 0, Math.PI * 2);
+          c.arc(2.8 + sway * 0.6, -7.8, 1.1, 0, Math.PI * 2);
+          c.fill();
+        } else {
+          // Wild Rosemary: delicate woody stems, fine needle leaves & pale lavender-blue buds
+          for (let i = -1; i <= 1; i++) {
+            const tx = i * 4.2 + sway;
+            const ty = -9.5 + Math.abs(i) * 1.8;
+            c.strokeStyle = '#634c37';
+            c.lineWidth = 1.2;
+            c.beginPath();
+            c.moveTo(i * 1.5, 2.5);
+            c.lineTo(tx, ty);
+            c.stroke();
+            c.strokeStyle = '#4e7d4b';
+            c.lineWidth = 1;
+            for (let k = 0.25; k <= 0.85; k += 0.2) {
+              const nx = i * 1.5 + (tx - i * 1.5) * k;
+              const ny = 2.5 + (ty - 2.5) * k;
+              c.beginPath();
+              c.moveTo(nx, ny); c.lineTo(nx - 3, ny - 2);
+              c.moveTo(nx, ny); c.lineTo(nx + 3, ny - 2);
+              c.stroke();
+            }
+            c.fillStyle = '#b9c6eb';
+            c.beginPath();
+            c.arc(tx, ty, 1.5, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      } else if (node.type === 'allium') {
+        // Dark soil & moss cushion base + grounded soft shadow
+        c.fillStyle = 'rgba(0,0,0,0.20)';
+        c.beginPath();
+        c.ellipse(1.5, 4.2, 10.5, 5.2, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = 'rgba(74, 56, 40, 0.72)';
+        c.beginPath();
+        c.ellipse(0, 3.2, 8.8, 4.1, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = 'rgba(76, 112, 62, 0.45)';
+        c.beginPath();
+        c.ellipse(-2, 3.8, 5.5, 2.6, -0.2, 0, Math.PI * 2);
+        c.fill();
+
+        if (node.kind === 'Wild Onions') {
+          // Tiny peeking pale / rosy-white bulb cluster in soil
+          for (const [bx, by, br] of [[-2.6, 2.6, 2.3], [2.4, 2.8, 2.1], [0, 1.8, 2.6]]) {
+            c.fillStyle = '#d9c4c8';
+            c.beginPath();
+            c.ellipse(bx, by, br, br * 0.85, 0, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#f5eff0';
+            c.beginPath();
+            c.ellipse(bx - 0.5, by - 0.6, br * 0.62, br * 0.52, -0.2, 0, Math.PI * 2);
+            c.fill();
+          }
+
+          // Slender arching tubular hollow green shoots with subtle highlight
+          const shoots = [
+            { ox: -3.2, tx: -7.8, ty: -10.5, umbel: false },
+            { ox: -1.6, tx: -3.6, ty: -13.2, umbel: true },
+            { ox: 0,    tx: 0.8,  ty: -14.0, umbel: true },
+            { ox: 1.5,  tx: 4.4,  ty: -12.0, umbel: false },
+            { ox: 2.9,  tx: 7.4,  ty: -9.5,  umbel: false }
+          ];
+          c.lineCap = 'round';
+          for (const sh of shoots) {
+            const tipX = sh.tx + sway * 1.15;
+            const tipY = sh.ty;
+            // Outer tubular shoot
+            c.strokeStyle = '#3f7546';
+            c.lineWidth = 2.0;
+            c.beginPath();
+            c.moveTo(sh.ox, 1.8);
+            c.quadraticCurveTo(sh.ox + (tipX - sh.ox) * 0.35, (1.8 + tipY) * 0.55, tipX, tipY);
+            c.stroke();
+            // Sunlit inner ridge
+            c.strokeStyle = '#75b56e';
+            c.lineWidth = 0.85;
+            c.beginPath();
+            c.moveTo(sh.ox - 0.3, 1.5);
+            c.quadraticCurveTo(sh.ox + (tipX - sh.ox) * 0.32, (1.8 + tipY) * 0.54, tipX - 0.2, tipY + 0.4);
+            c.stroke();
+            // Delicate pale-lavender / white round umbel flower buds on select stalks
+            if (sh.umbel) {
+              c.fillStyle = '#ddd6f0';
+              c.beginPath();
+              c.arc(tipX, tipY - 0.8, 2.3, 0, Math.PI * 2);
+              c.fill();
+              c.fillStyle = '#faf7ff';
+              c.beginPath();
+              c.arc(tipX - 0.8, tipY - 1.3, 0.9, 0, Math.PI * 2);
+              c.arc(tipX + 0.9, tipY - 1.1, 0.85, 0, Math.PI * 2);
+              c.arc(tipX, tipY - 2.0, 0.85, 0, Math.PI * 2);
+              c.fill();
+            }
+          }
+        } else {
+          // Wild Garlic (Ramps): blushed white-and-burgundy base stems fanning broad emerald-green lance leaves
+          // Peeking blushed bulb stems
+          for (const [bx, ang] of [[-2.0, -0.18], [1.8, 0.16]]) {
+            c.save();
+            c.translate(bx, 2.4);
+            c.rotate(ang);
+            c.fillStyle = '#f2ede6';
+            c.beginPath();
+            c.ellipse(0, 0.8, 1.9, 2.8, 0, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#8c3b4c';
+            c.beginPath();
+            c.ellipse(0, -1.8, 1.5, 2.2, 0, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+          }
+
+          // Broad, lush tapered emerald-green lance leaves fanning outward
+          const leaves = [
+            { rot: -0.95, len: 11.2, wid: 3.1, col: '#2d663a', hi: '#4c9455' },
+            { rot: -0.42, len: 12.6, wid: 3.4, col: '#357842', hi: '#5ea864' },
+            { rot:  0.14, len: 12.2, wid: 3.3, col: '#32703f', hi: '#57a15e' },
+            { rot:  0.76, len: 11.0, wid: 3.0, col: '#295e35', hi: '#478c50' }
+          ];
+          for (const lf of leaves) {
+            c.save();
+            c.translate(0, 0.5);
+            c.rotate(lf.rot + sway * 0.045);
+            c.fillStyle = lf.col;
+            c.beginPath();
+            c.moveTo(0, 0);
+            c.quadraticCurveTo(-lf.wid, -lf.len * 0.45, 0, -lf.len);
+            c.quadraticCurveTo(lf.wid, -lf.len * 0.45, 0, 0);
+            c.closePath();
+            c.fill();
+            // Bright sunlit mid-leaf sheen & central vein
+            c.fillStyle = lf.hi;
+            c.beginPath();
+            c.moveTo(-0.3, -1.2);
+            c.quadraticCurveTo(-lf.wid * 0.48, -lf.len * 0.48, 0, -lf.len * 0.9);
+            c.quadraticCurveTo(0.1, -lf.len * 0.5, -0.3, -1.2);
+            c.closePath();
+            c.fill();
+            c.strokeStyle = 'rgba(182, 224, 168, 0.42)';
+            c.lineWidth = 0.65;
+            c.beginPath();
+            c.moveTo(0, -0.8);
+            c.lineTo(0, -lf.len * 0.88);
+            c.stroke();
+            c.restore();
+          }
+
+          // Tiny starry white flower cluster tucked among the leaves
+          const fx = sway * 0.65;
+          const fy = -7.6;
+          c.strokeStyle = '#5c8f52';
+          c.lineWidth = 1.0;
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.lineTo(fx, fy);
+          c.stroke();
+          for (const [px, py] of [[-1.6, 0.6], [1.6, 0.4], [0, -1.2]]) {
+            c.fillStyle = '#faf8f2';
+            c.beginPath();
+            c.arc(fx + px, fy + py, 1.35, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#e8cf68';
+            c.beginPath();
+            c.arc(fx + px, fy + py, 0.45, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      }
+
+      c.restore();
+    }
+
+    function drawRabbit(c, r, nowSec) {
+      c.save();
+      c.translate(r.x, r.y);
+      c.rotate(r.angle);
+
+      const seed = r.seed || 0;
+      const paletteIdx = Math.floor(seed * 3) % 3;
+      // 3 natural deterministic wild cottontail coat variations
+      const COATS = [
+        { // Warm Cottontail Brown (agouti)
+          base: '#9c8264', dark: '#664e38', flank: '#bca588',
+          belly: '#efe5d2', nape: '#b07f54', paw: '#cbb89f', tick: 'rgba(72,52,36,0.34)'
+        },
+        { // Sandy Cinnamon
+          base: '#b38a62', dark: '#755134', flank: '#d0ab82',
+          belly: '#f4e9d4', nape: '#c4834e', paw: '#d9c2a4', tick: 'rgba(92,58,34,0.30)'
+        },
+        { // Muted Ash-Grey / Taupe
+          base: '#8d877f', dark: '#57524c', flank: '#ada69c',
+          belly: '#ede8e0', nape: '#9e8e7b', paw: '#c7c1b8', tick: 'rgba(58,54,50,0.32)'
+        }
+      ];
+      const coat = COATS[paletteIdx];
+
+      const phase = r.hopPhase || 0;
+      const hop = r.hopping ? Math.abs(Math.sin(phase)) : 0;
+      const pushOff = r.hopping ? Math.max(0, Math.sin(phase)) : 0;
+      const stretchX = 1 + hop * 0.24;
+      const stretchY = 1 - hop * 0.14;
+      const lift = hop * 4.4;
+
+      // Grounded soft shadow (stays on ground plane, scales/softens as rabbit hops up)
+      c.fillStyle = `rgba(18, 22, 16, ${(0.24 - hop * 0.08).toFixed(3)})`;
+      c.beginPath();
+      c.ellipse(0.6, 2.4, 8.6 - hop * 1.6, 5.2 - hop * 0.9, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.save();
+      c.translate(0, -lift);
+      c.scale(stretchX, stretchY);
+
+      // Longer folded hind feet extending backward during push-off
+      const hindExt = pushOff * 4.2;
+      for (const side of [-1, 1]) {
+        c.save();
+        c.translate(-4.6 - hindExt, side * 3.8);
+        c.rotate(side * (0.28 + pushOff * 0.22));
+        // Darker paw pad underside AO
+        c.fillStyle = coat.dark;
+        c.beginPath();
+        c.ellipse(-1.4, side * 0.3, 3.6, 1.45, 0, 0, Math.PI * 2);
+        c.fill();
+        // Furred hind foot
+        c.fillStyle = coat.paw;
+        c.beginPath();
+        c.ellipse(-0.9, 0, 3.5, 1.35, 0, 0, Math.PI * 2);
+        c.fill();
+        // Subtle toe-tuft curve
+        c.fillStyle = coat.belly;
+        c.beginPath();
+        c.arc(1.9, side * 0.2, 0.95, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      // Fluffy multi-puff cotton tail with cool underside shadow
+      c.fillStyle = '#c4bdb0';
+      c.beginPath();
+      c.arc(-7.6, 0.5, 2.5, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#f5f1e8';
+      c.beginPath();
+      c.arc(-7.7, -0.1, 2.4, 0, Math.PI * 2);
+      c.arc(-6.6, -1.3, 1.65, 0, Math.PI * 2);
+      c.arc(-6.6, 1.2, 1.65, 0, Math.PI * 2);
+      c.arc(-8.5, -0.5, 1.2, 0, Math.PI * 2);
+      c.fill();
+
+      // Delicate smaller tucked front paws (reach forward slightly mid-hop)
+      const frontExt = hop * 2.0;
+      for (const side of [-1, 1]) {
+        c.fillStyle = coat.paw;
+        c.beginPath();
+        c.ellipse(4.8 + frontExt, side * 2.6, 1.9, 1.05, side * -0.15, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = coat.belly;
+        c.beginPath();
+        c.arc(6.1 + frontExt, side * 2.6, 0.65, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Anatomically tapered cottontail body (rounded haunches -> narrower shoulders)
+      const bodyGrad = c.createRadialGradient(-1.5, -1.4, 1.5, -1, 0.5, 8.8);
+      bodyGrad.addColorStop(0, coat.flank);
+      bodyGrad.addColorStop(0.55, coat.base);
+      bodyGrad.addColorStop(1, coat.dark);
+      c.fillStyle = bodyGrad;
+      c.beginPath();
+      c.moveTo(-7.2, 0);
+      c.bezierCurveTo(-7.0, -5.6, -2.2, -6.2, 1.2, -4.4);
+      c.bezierCurveTo(3.4, -3.4, 5.2, -2.6, 5.8, 0);
+      c.bezierCurveTo(5.2, 2.6, 3.4, 3.4, 1.2, 4.4);
+      c.bezierCurveTo(-2.2, 6.2, -7.0, 5.6, -7.2, 0);
+      c.closePath();
+      c.fill();
+
+      // Soft warm buff-cream belly/collar edge peeking along underside flanks
+      c.fillStyle = coat.belly;
+      c.globalAlpha = 0.72;
+      c.beginPath();
+      c.ellipse(0.2, 2.9, 4.2, 1.55, -0.08, 0, Math.PI * 2);
+      c.ellipse(3.6, 0, 1.6, 2.9, 0, 0, Math.PI * 2);
+      c.fill();
+      c.globalAlpha = 1;
+
+      // Ambient occlusion along haunch crease
+      c.strokeStyle = 'rgba(42, 30, 20, 0.28)';
+      c.lineWidth = 1.05;
+      c.beginPath();
+      c.arc(-3.2, 0.4, 3.8, 0.65, 2.15);
+      c.stroke();
+      c.beginPath();
+      c.arc(-3.2, -0.4, 3.8, -2.15, -0.65);
+      c.stroke();
+
+      // Subtle dorsal spine line & arched back highlight
+      c.strokeStyle = coat.dark;
+      c.globalAlpha = 0.35;
+      c.lineWidth = 1.3;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(-5.5, 0);
+      c.lineTo(1.8, 0);
+      c.stroke();
+      c.globalAlpha = 1;
+
+      c.fillStyle = 'rgba(245, 236, 220, 0.22)';
+      c.beginPath();
+      c.ellipse(-1.4, -1.6, 3.8, 1.5, -0.08, 0, Math.PI * 2);
+      c.fill();
+
+      // Fine agouti fur-ticking strokes
+      c.strokeStyle = coat.tick;
+      c.lineWidth = 0.65;
+      const ticks = [
+        [-4.2, -2.2], [-2.4, -2.8], [-0.4, -2.1], [1.4, -1.5],
+        [-3.6, 1.8], [-1.5, 2.2], [0.8, 1.6], [-5.2, 0.8]
+      ];
+      c.beginPath();
+      for (const [tx, ty] of ticks) {
+        c.moveTo(tx, ty);
+        c.lineTo(tx - 1.2, ty + (ty < 0 ? -0.35 : 0.35));
+      }
+      c.stroke();
+
+      // Warm russet nape patch behind ears (classic cottontail trait)
+      c.fillStyle = coat.nape;
+      c.beginPath();
+      c.ellipse(3.6, 0, 1.8, 2.6, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Properly shaped slightly elongated head with soft cheek tufts
+      const headGrad = c.createRadialGradient(6.0, -1.0, 0.8, 6.2, 0, 4.2);
+      headGrad.addColorStop(0, coat.flank);
+      headGrad.addColorStop(0.65, coat.base);
+      headGrad.addColorStop(1, coat.dark);
+      c.fillStyle = headGrad;
+      c.beginPath();
+      c.moveTo(3.6, 0);
+      c.bezierCurveTo(4.0, -3.5, 7.2, -3.6, 8.9, -1.2);
+      c.bezierCurveTo(9.8, -0.4, 9.8, 0.4, 8.9, 1.2);
+      c.bezierCurveTo(7.2, 3.6, 4.0, 3.5, 3.6, 0);
+      c.closePath();
+      c.fill();
+
+      // Soft cheek tufts
+      c.fillStyle = coat.belly;
+      c.globalAlpha = 0.65;
+      c.beginPath();
+      c.ellipse(6.0, -2.3, 1.5, 0.9, -0.2, 0, Math.PI * 2);
+      c.ellipse(6.0, 2.3, 1.5, 0.9, 0.2, 0, Math.PI * 2);
+      c.fill();
+      c.globalAlpha = 1;
+
+      // Long slender curved twin ears with pink inner shading & independent gentle twitch
+      const tL = Math.sin(nowSec * 2.9 + seed) > 0.88 ? 0.22 : 0;
+      const tR = Math.sin(nowSec * 3.4 + seed + 1.9) > 0.90 ? 0.19 : 0;
+      const earHopLay = hop * 0.40;
+      for (const side of [-1, 1]) {
+        const twitch = side === -1 ? tL : tR;
+        c.save();
+        c.translate(4.5, side * 1.9);
+        c.rotate(side * (0.42 + earHopLay + twitch));
+        // Outer furred ear with curved tapered tip
+        c.fillStyle = coat.base;
+        c.beginPath();
+        c.moveTo(0.8, 0);
+        c.bezierCurveTo(-0.2, -1.75, -4.6, -1.65, -7.2, -0.1);
+        c.bezierCurveTo(-4.8, 1.65, -0.2, 1.75, 0.8, 0);
+        c.closePath();
+        c.fill();
+        // Darker ear tip edge
+        c.strokeStyle = coat.dark;
+        c.lineWidth = 0.55;
+        c.stroke();
+        // Thin translucent rose/pink inner-ear shading
+        c.fillStyle = 'rgba(226, 166, 170, 0.86)';
+        c.beginPath();
+        c.ellipse(-3.1, 0, 3.0, 0.78, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      // Glossy dark side-set eyes with tiny specular catchlight
+      for (const side of [-1, 1]) {
+        c.fillStyle = '#1b1512';
+        c.beginPath();
+        c.ellipse(7.0, side * 1.75, 0.82, 0.7, side * 0.25, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        c.beginPath();
+        c.arc(7.25, side * 1.55 - 0.12, 0.28, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Delicate V-shaped pink twitching nose
+      const noseTwitch = Math.sin(nowSec * 6.5 + seed) * 0.15;
+      c.save();
+      c.translate(9.35 + noseTwitch, 0);
+      c.fillStyle = '#db8890';
+      c.beginPath();
+      c.moveTo(0.45, 0);
+      c.lineTo(-0.45, -0.75);
+      c.lineTo(-0.45, 0.75);
+      c.closePath();
+      c.fill();
+      c.restore();
+
+      // Soft muzzle whisker hints
+      c.strokeStyle = 'rgba(248, 242, 232, 0.52)';
+      c.lineWidth = 0.45;
+      c.beginPath();
+      c.moveTo(8.8, -1.0); c.lineTo(10.8, -2.5);
+      c.moveTo(8.9, -0.7); c.lineTo(11.1, -1.2);
+      c.moveTo(8.8, 1.0); c.lineTo(10.8, 2.5);
+      c.moveTo(8.9, 0.7); c.lineTo(11.1, 1.2);
+      c.stroke();
+
+      c.restore();
+      c.restore();
+    }
+
+    function drawCharacterSprite(c, x, y, angle, charId, walkPhase, onBike, isPreview = false) {
+      c.save();
+      c.translate(x, y);
+
+      const nowSec = performance.now() * 0.001;
+      const swing = onBike ? 0 : Math.sin(walkPhase) * 3.8;
+      const torsoTwist = onBike
+        ? ((typeof keys !== 'undefined' && !isPreview) ? ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) * 0.065 : 0)
+        : Math.sin(walkPhase) * 0.045;
+      const casting = !onBike && !isPreview && typeof state !== 'undefined' && state.fishing && state.fishing.active;
+
+      // Subtle warm campfire rim-light at dusk/night when standing near lit fire
+      let campGlow = 0;
+      if (!isPreview && typeof state !== 'undefined' && state.camp && state.camp.fireLit && (state.timeOfDay > 0.72 || state.timeOfDay < 0.2)) {
+        const d = Math.hypot(x - state.camp.x, y - state.camp.y);
+        if (d < 150) campGlow = (1 - d / 150) * 0.32;
+      }
+
+      c.rotate(angle + torsoTwist);
+
+      // Grounded directional contact shadow (when on foot)
+      if (!onBike) {
+        c.fillStyle = isPreview ? 'rgba(0, 0, 0, 0.22)' : 'rgba(14, 20, 14, 0.28)';
+        c.beginPath();
+        c.ellipse(1.2, 3.8, 12.2, 9.6, 0.12, 0, Math.PI * 2);
+        c.fill();
+
+        // Detailed laced hiking boots with natural heel-toe stride
+        const bootCol = charId === 'dude' ? '#4a3322' : (charId === 'dudette' ? '#523929' : '#3d302b');
+        const bootSole = '#261b14';
+        const bootHi = charId === 'dude' ? '#704f37' : (charId === 'dudette' ? '#78563f' : '#634f46');
+        for (const side of [-1, 1]) {
+          const sx = side === -1 ? swing : -swing;
+          const sy = side * 5.6;
+          c.save();
+          c.translate(sx, sy);
+          // Boot sole edge
+          c.fillStyle = bootSole;
+          c.beginPath();
+          c.ellipse(0.4, 0, 4.4, 2.7, side * 0.08, 0, Math.PI * 2);
+          c.fill();
+          // Upper leather
+          c.fillStyle = bootCol;
+          c.beginPath();
+          c.ellipse(0.2, 0, 3.9, 2.35, side * 0.08, 0, Math.PI * 2);
+          c.fill();
+          // Toe-cap highlight
+          c.fillStyle = bootHi;
+          c.beginPath();
+          c.ellipse(2.0, -0.2, 1.5, 1.25, 0, 0, Math.PI * 2);
+          c.fill();
+          // Subtle lace tick lines
+          c.strokeStyle = 'rgba(218, 204, 182, 0.55)';
+          c.lineWidth = 0.65;
+          c.beginPath();
+          c.moveTo(-0.4, -0.9); c.lineTo(-0.4, 0.9);
+          c.moveTo(0.7, -0.85); c.lineTo(0.7, 0.85);
+          c.stroke();
+          c.restore();
+        }
+      }
+
+      // Detailed Daypack / Explorer Pack behind shoulders
+      const packBase = charId === 'dude' ? '#6b533b' : (charId === 'dudette' ? '#785b46' : '#3d6360');
+      const packShade = charId === 'dude' ? '#4a3827' : (charId === 'dudette' ? '#543f30' : '#284240');
+      const packLid = charId === 'dude' ? '#7f6448' : (charId === 'dudette' ? '#8c6b53' : '#4d7a76');
+      c.save();
+      c.fillStyle = packShade;
+      c.beginPath();
+      c.roundRect(-11.4, -7.2, 7.6, 14.4, 3.2);
+      c.fill();
+      c.fillStyle = packBase;
+      c.beginPath();
+      c.roundRect(-11.0, -6.7, 6.8, 13.4, 2.6);
+      c.fill();
+      // Top flap / lid seam
+      c.fillStyle = packLid;
+      c.beginPath();
+      c.roundRect(-9.2, -6.4, 4.6, 12.8, 2.0);
+      c.fill();
+      // Padded leather strap cues & tiny brass buckles
+      c.fillStyle = '#3b2b1e';
+      c.fillRect(-10.8, -4.6, 5.4, 1.35);
+      c.fillRect(-10.8, 3.25, 5.4, 1.35);
+      c.fillStyle = '#d4aa55';
+      c.fillRect(-9.6, -4.75, 1.4, 1.65);
+      c.fillRect(-9.6, 3.1, 1.4, 1.65);
+      c.restore();
+
+      // Natural shaped arms/sleeves & hands (grip handlebars / fishing rod / walk swing)
+      const skinBase = charId === 'dude' ? '#e3bc96' : (charId === 'dudette' ? '#ebd0b4' : '#dfb48f');
+      const skinShade = charId === 'dude' ? '#c99c75' : (charId === 'dudette' ? '#cfa987' : '#bf8f6b');
+      const sleeveCol = charId === 'dude' ? '#964234' : (charId === 'dudette' ? '#3d6656' : '#5e477d');
+      const cuffCol = charId === 'dude' ? '#63281f' : (charId === 'dudette' ? '#2c4a3e' : '#e0b05c');
+
+      const lReachX = onBike ? 9.2 : (casting ? 8.8 : 3.2 - swing * 0.65);
+      const lReachY = onBike ? -8.2 : (casting ? -7.2 : -8.6);
+      const rReachX = onBike ? 9.2 : (casting ? 9.6 : 3.2 + swing * 0.65);
+      const rReachY = onBike ? 8.2 : (casting ? 4.8 : 8.6);
+
+      for (const arm of [
+        { sy: -8.6, ex: lReachX, ey: lReachY, side: -1 },
+        { sy: 8.6, ex: rReachX, ey: rReachY, side: 1 }
+      ]) {
+        // Sleeve shadow
+        c.strokeStyle = 'rgba(0,0,0,0.22)';
+        c.lineWidth = 4.9;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(-0.2, arm.sy + 0.6);
+        c.quadraticCurveTo(arm.ex * 0.45, arm.sy + arm.side * 1.4, arm.ex, arm.ey + 0.5);
+        c.stroke();
+        // Tapered sleeve
+        c.strokeStyle = sleeveCol;
+        c.lineWidth = 4.4;
+        c.beginPath();
+        c.moveTo(0, arm.sy);
+        c.quadraticCurveTo(arm.ex * 0.45, arm.sy + arm.side * 1.1, arm.ex, arm.ey);
+        c.stroke();
+        // Wristband / rolled cuff
+        c.fillStyle = cuffCol;
+        c.beginPath();
+        c.ellipse(arm.ex - 1.1, arm.ey, 1.4, 2.1, arm.side * 0.15, 0, Math.PI * 2);
+        c.fill();
+        // Shaped hand with subtle thumb cue
+        c.fillStyle = skinBase;
+        c.beginPath();
+        c.ellipse(arm.ex + 0.8, arm.ey, 2.2, 1.85, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = skinShade;
+        c.beginPath();
+        c.arc(arm.ex + 0.3, arm.ey + arm.side * 0.7, 0.95, 0, Math.PI * 2);
+        c.fill();
+        // Thumb tucked toward grip
+        c.fillStyle = skinBase;
+        c.beginPath();
+        c.ellipse(arm.ex + 1.4, arm.ey - arm.side * 1.35, 1.0, 0.72, arm.side * -0.4, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Character-specific Torso, Shoulders, Clothing Folds & Head/Face
+      if (charId === 'dude') {
+        // Sloped shoulders flannel torso
+        const torsoGrad = c.createRadialGradient(-1, -4, 2, 0, 2, 13);
+        torsoGrad.addColorStop(0, '#b55644');
+        torsoGrad.addColorStop(0.6, '#964234');
+        torsoGrad.addColorStop(1, '#632920');
+        c.fillStyle = torsoGrad;
+        c.beginPath();
+        c.moveTo(-7.2, -9.8);
+        c.quadraticCurveTo(-8.8, 0, -7.2, 9.8);
+        c.quadraticCurveTo(0, 12.2, 5.4, 9.2);
+        c.quadraticCurveTo(7.4, 0, 5.4, -9.2);
+        c.quadraticCurveTo(0, -12.2, -7.2, -9.8);
+        c.closePath();
+        c.fill();
+
+        // Woven intersecting plaid flannel pattern (clipped cleanly to torso)
+        c.save();
+        c.clip();
+        c.strokeStyle = 'rgba(48, 22, 18, 0.55)';
+        c.lineWidth = 1.9;
+        c.beginPath();
+        for (const px of [-4.6, -0.4, 3.8]) {
+          c.moveTo(px, -12); c.lineTo(px, 12);
+        }
+        for (const py of [-6.8, -2.2, 2.4, 7.0]) {
+          c.moveTo(-10, py); c.lineTo(8, py);
+        }
+        c.stroke();
+        // Warm cream hairline accent check
+        c.strokeStyle = 'rgba(235, 210, 178, 0.34)';
+        c.lineWidth = 0.7;
+        c.beginPath();
+        c.moveTo(-2.5, -12); c.lineTo(-2.5, 12);
+        c.moveTo(1.7, -12); c.lineTo(1.7, 12);
+        c.moveTo(-10, 0.1); c.lineTo(8, 0.1);
+        c.stroke();
+        // Directional fabric fold highlights
+        c.fillStyle = 'rgba(255, 228, 204, 0.12)';
+        c.beginPath();
+        c.ellipse(-1.2, -4.8, 5.2, 3.0, -0.2, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+
+        // Flannel collar & front button placket cue
+        c.strokeStyle = '#57231b';
+        c.lineWidth = 1.3;
+        c.beginPath();
+        c.arc(2.8, 0, 5.8, -0.95, 0.95);
+        c.stroke();
+        c.fillStyle = '#e6d8c3';
+        c.beginPath();
+        c.arc(6.6, 0, 0.65, 0, Math.PI * 2);
+        c.fill();
+
+        // Padded backpack straps over shoulders
+        c.strokeStyle = '#3b2b1e';
+        c.lineWidth = 1.8;
+        c.beginPath();
+        c.moveTo(-6.4, -5.8); c.lineTo(2.6, -5.4);
+        c.moveTo(-6.4, 5.8); c.lineTo(2.6, 5.4);
+        c.stroke();
+
+        // Softly oval head with warm directional skin shading
+        const headGrad = c.createRadialGradient(4.2, -1.6, 1.0, 3.4, 0.4, 6.4);
+        headGrad.addColorStop(0, '#f2cfb0');
+        headGrad.addColorStop(0.65, skinBase);
+        headGrad.addColorStop(1, skinShade);
+        // Tiny ears
+        c.fillStyle = skinShade;
+        c.beginPath();
+        c.ellipse(3.0, -5.7, 1.25, 1.4, -0.2, 0, Math.PI * 2);
+        c.ellipse(3.0, 5.7, 1.25, 1.4, 0.2, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = headGrad;
+        c.beginPath();
+        c.ellipse(3.5, 0, 5.9, 5.3, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Subtle forward nose bridge cue & brow
+        c.fillStyle = '#e8c19d';
+        c.beginPath();
+        c.moveTo(8.5, -1.1);
+        c.lineTo(9.8, 0);
+        c.lineTo(8.5, 1.1);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = 'rgba(84, 54, 34, 0.45)';
+        c.lineWidth = 0.7;
+        c.beginPath();
+        c.moveTo(7.4, -2.5); c.lineTo(7.4, -0.9);
+        c.moveTo(7.4, 0.9); c.lineTo(7.4, 2.5);
+        c.stroke();
+
+        // Cozy beard/stubble hint along lower jaw
+        c.fillStyle = 'rgba(92, 62, 42, 0.42)';
+        c.beginPath();
+        c.arc(4.8, 0, 4.9, -0.95, 0.95);
+        c.arc(4.0, 0, 4.6, 0.95, -0.95, true);
+        c.fill();
+
+        // Short cropped hair peeking beneath beanie brim
+        c.fillStyle = '#523827';
+        c.beginPath();
+        c.arc(2.5, 0, 5.4, Math.PI * 0.46, Math.PI * 1.54);
+        c.fill();
+
+        // Textured rib-knit forest beanie with folded brim & vertical rib lines
+        const hatGrad = c.createRadialGradient(0.5, -2.2, 1.0, 1.2, 0, 6.2);
+        hatGrad.addColorStop(0, '#4c755e');
+        hatGrad.addColorStop(0.65, '#355444');
+        hatGrad.addColorStop(1, '#22382c');
+        c.fillStyle = hatGrad;
+        c.beginPath();
+        c.ellipse(1.2, 0, 5.8, 5.5, 0, Math.PI * 0.42, Math.PI * 1.58);
+        c.closePath();
+        c.fill();
+        // Ribbing lines
+        c.strokeStyle = 'rgba(24, 42, 32, 0.45)';
+        c.lineWidth = 0.75;
+        for (const ry of [-3.6, -2.2, -0.8, 0.6, 2.0, 3.4]) {
+          c.beginPath();
+          c.moveTo(-4.0, ry * 0.75);
+          c.lineTo(2.4, ry);
+          c.stroke();
+        }
+        // Folded knit brim
+        c.strokeStyle = '#2b4738';
+        c.lineWidth = 2.1;
+        c.beginPath();
+        c.arc(1.9, 0, 5.3, Math.PI * 0.48, Math.PI * 1.52);
+        c.stroke();
+
+      } else if (charId === 'dudette') {
+        // Sloped shoulders quilted forest parka
+        const parkaGrad = c.createRadialGradient(-1, -4, 2, 0, 2, 13);
+        parkaGrad.addColorStop(0, '#5a8775');
+        parkaGrad.addColorStop(0.6, '#3f6959');
+        parkaGrad.addColorStop(1, '#28453a');
+        c.fillStyle = parkaGrad;
+        c.beginPath();
+        c.moveTo(-7.2, -9.8);
+        c.quadraticCurveTo(-8.8, 0, -7.2, 9.8);
+        c.quadraticCurveTo(0, 12.2, 5.6, 9.2);
+        c.quadraticCurveTo(7.4, 0, 5.6, -9.2);
+        c.quadraticCurveTo(0, -12.2, -7.2, -9.8);
+        c.closePath();
+        c.fill();
+
+        // Quilted baffle stitching & subtle directional sheen
+        c.save();
+        c.clip();
+        c.strokeStyle = 'rgba(24, 44, 36, 0.52)';
+        c.lineWidth = 1.05;
+        c.beginPath();
+        for (const bx of [-4.6, -0.8, 3.0]) {
+          c.moveTo(bx, -11.5); c.lineTo(bx, 11.5);
+        }
+        c.stroke();
+        c.fillStyle = 'rgba(220, 245, 232, 0.10)';
+        c.beginPath();
+        c.ellipse(-2.0, -4.5, 4.8, 2.8, -0.15, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+
+        // Soft folded hood behind the neck
+        c.fillStyle = '#335749';
+        c.beginPath();
+        c.ellipse(-2.6, 0, 4.5, 6.2, 0, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = 'rgba(24, 40, 34, 0.45)';
+        c.lineWidth = 1.0;
+        c.stroke();
+
+        // Canvas trail pack straps
+        c.strokeStyle = '#473629';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(-6.2, -5.8); c.lineTo(2.4, -5.3);
+        c.moveTo(-6.2, 5.8); c.lineTo(2.4, 5.3);
+        c.stroke();
+
+        // Textured knit amber scarf draped naturally with fringed swaying ends
+        const scarfSway = onBike ? Math.sin(nowSec * 9.5) * 2.0 : Math.sin(walkPhase) * 1.6;
+        c.save();
+        // Trailing scarf tail
+        c.fillStyle = '#cf853e';
+        c.beginPath();
+        c.moveTo(1.5, 3.8);
+        c.quadraticCurveTo(-5.5, 5.2 + scarfSway * 0.4, -12.2, 5.8 + scarfSway);
+        c.lineTo(-12.6, 2.8 + scarfSway);
+        c.quadraticCurveTo(-5.5, 2.6 + scarfSway * 0.4, 1.5, 1.4);
+        c.closePath();
+        c.fill();
+        // Subtle knit stripe & fringe tassels
+        c.strokeStyle = '#e8b36b';
+        c.lineWidth = 0.85;
+        c.beginPath();
+        c.moveTo(-9.5, 3.0 + scarfSway * 0.8); c.lineTo(-9.5, 5.4 + scarfSway * 0.8);
+        c.moveTo(-12.2, 3.2 + scarfSway); c.lineTo(-13.8, 3.0 + scarfSway * 1.1);
+        c.moveTo(-12.2, 4.3 + scarfSway); c.lineTo(-14.0, 4.4 + scarfSway * 1.1);
+        c.moveTo(-12.2, 5.4 + scarfSway); c.lineTo(-13.7, 5.8 + scarfSway * 1.1);
+        c.stroke();
+        // Wrap around neck
+        c.strokeStyle = '#d99552';
+        c.lineWidth = 3.2;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.arc(2.0, 0, 6.1, -1.18, 1.18);
+        c.stroke();
+        c.restore();
+
+        // Naturally swinging braided/tied ponytail
+        c.save();
+        const ponySway = onBike ? Math.sin(nowSec * 9.0 + 0.6) * 1.9 : Math.sin(walkPhase + 0.5) * 1.7;
+        c.fillStyle = '#472c1c';
+        c.beginPath();
+        c.ellipse(-4.6, ponySway * 0.35, 2.5, 2.1, 0, 0, Math.PI * 2);
+        c.ellipse(-7.8, ponySway * 0.65, 2.4, 1.7, 0.1, 0, Math.PI * 2);
+        c.ellipse(-10.4, ponySway * 0.9, 1.6, 1.1, 0.2, 0, Math.PI * 2);
+        c.fill();
+        // Hair tie
+        c.fillStyle = '#d99552';
+        c.fillRect(-3.6, -1.7, 1.3, 3.4);
+        c.restore();
+
+        // Softly oval head with warm skin gradient
+        const headGrad = c.createRadialGradient(4.2, -1.5, 1.0, 3.5, 0.4, 6.2);
+        headGrad.addColorStop(0, '#f5dec6');
+        headGrad.addColorStop(0.65, skinBase);
+        headGrad.addColorStop(1, skinShade);
+        c.fillStyle = headGrad;
+        c.beginPath();
+        c.ellipse(3.5, 0, 5.7, 5.15, 0, 0, Math.PI * 2);
+        c.fill();
+        // Nose bridge cue & gentle cheeks
+        c.fillStyle = '#e8c7a7';
+        c.beginPath();
+        c.moveTo(8.3, -1.0); c.lineTo(9.5, 0); c.lineTo(8.3, 1.0); c.closePath();
+        c.fill();
+        c.fillStyle = 'rgba(222, 146, 134, 0.28)';
+        c.beginPath();
+        c.arc(6.6, -2.8, 1.2, 0, Math.PI * 2);
+        c.arc(6.6, 2.8, 1.2, 0, Math.PI * 2);
+        c.fill();
+
+        // Layered dark brown hair with soft highlight sheen & parting
+        const hairGrad = c.createRadialGradient(0.8, -2.2, 0.8, 1.2, 0, 6.2);
+        hairGrad.addColorStop(0, '#785035');
+        hairGrad.addColorStop(0.6, '#523421');
+        hairGrad.addColorStop(1, '#362115');
+        c.fillStyle = hairGrad;
+        c.beginPath();
+        c.ellipse(1.2, 0, 5.8, 5.5, 0, Math.PI * 0.44, Math.PI * 1.56);
+        c.closePath();
+        c.fill();
+        // Hair parting & sheen strokes
+        c.strokeStyle = 'rgba(168, 120, 82, 0.48)';
+        c.lineWidth = 1.0;
+        c.beginPath();
+        c.arc(1.5, -0.8, 4.1, Math.PI * 0.68, Math.PI * 1.32);
+        c.stroke();
+
+      } else {
+        // Too Glorious to Be Classified: Layered woven wool trail poncho + embroidery + flowing teal scarf + patterned bandana
+        const scarfWave = onBike ? Math.sin(nowSec * 10.2) * 2.3 : Math.sin(walkPhase) * 1.8;
+
+        // Flowing fringed teal scarf trailing gracefully behind
+        c.save();
+        c.fillStyle = '#479c95';
+        c.beginPath();
+        c.moveTo(1.2, 3.6);
+        c.quadraticCurveTo(-5.8, 5.6 + scarfWave * 0.4, -13.6, 6.2 + scarfWave);
+        c.lineTo(-13.8, 2.8 + scarfWave);
+        c.quadraticCurveTo(-5.8, 2.6 + scarfWave * 0.4, 1.2, 1.2);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#e6bd63';
+        c.lineWidth = 0.85;
+        c.beginPath();
+        c.moveTo(-11.2, 3.0 + scarfWave * 0.8); c.lineTo(-11.2, 5.8 + scarfWave * 0.8);
+        c.moveTo(-13.6, 3.1 + scarfWave); c.lineTo(-15.4, 2.8 + scarfWave * 1.1);
+        c.moveTo(-13.6, 4.4 + scarfWave); c.lineTo(-15.6, 4.5 + scarfWave * 1.1);
+        c.moveTo(-13.6, 5.7 + scarfWave); c.lineTo(-15.2, 6.2 + scarfWave * 1.1);
+        c.stroke();
+        c.restore();
+
+        // Draped layered woven wool trail poncho with natural drape folds
+        const ponchoGrad = c.createRadialGradient(-1, -4, 2, -1, 1, 15);
+        ponchoGrad.addColorStop(0, '#8264a8');
+        ponchoGrad.addColorStop(0.55, '#624785');
+        ponchoGrad.addColorStop(1, '#3f2c59');
+        c.fillStyle = ponchoGrad;
+        c.beginPath();
+        c.moveTo(-11.2, -10.8);
+        c.quadraticCurveTo(-1.8, -12.6, 6.4, -9.6);
+        c.lineTo(11.0, 0);
+        c.lineTo(6.4, 9.6);
+        c.quadraticCurveTo(-1.8, 12.6, -11.2, 10.8);
+        c.quadraticCurveTo(-12.6, 0, -11.2, -10.8);
+        c.closePath();
+        c.fill();
+
+        // Subtle shadowed drape fold lines
+        c.save();
+        c.clip();
+        c.strokeStyle = 'rgba(34, 20, 48, 0.42)';
+        c.lineWidth = 1.1;
+        c.beginPath();
+        c.moveTo(-10.5, -5.8); c.quadraticCurveTo(-2, -4.5, 5, -3.2);
+        c.moveTo(-10.5, 5.8); c.quadraticCurveTo(-2, 4.5, 5, 3.2);
+        c.stroke();
+        // Warm gold & teal woven diamond embroidery along the hem
+        c.strokeStyle = '#5ec2b8';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(-7.2, -10.2); c.lineTo(-3.4, -5.8); c.lineTo(-7.2, -1.8);
+        c.lineTo(-3.4, 2.2); c.lineTo(-7.2, 6.2); c.lineTo(-3.4, 10.2);
+        c.stroke();
+        c.restore();
+
+        // Rich golden trim border
+        c.strokeStyle = '#e6b85c';
+        c.lineWidth = 1.85;
+        c.beginPath();
+        c.moveTo(-11.0, -10.4);
+        c.quadraticCurveTo(-1.8, -12.2, 6.4, -9.4);
+        c.lineTo(10.8, 0);
+        c.lineTo(6.4, 9.4);
+        c.quadraticCurveTo(-1.8, 12.2, -11.0, 10.4);
+        c.stroke();
+
+        // V-neck collar drape cue
+        c.strokeStyle = '#3b2852';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(4.0, -4.6); c.lineTo(8.4, 0); c.lineTo(4.0, 4.6);
+        c.stroke();
+
+        // Explorer pack leather strap cues
+        c.strokeStyle = '#3b2b1e';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(-7.2, -5.8); c.lineTo(1.8, -5.2);
+        c.moveTo(-7.2, 5.8); c.lineTo(1.8, 5.2);
+        c.stroke();
+
+        // Expressive textured hair peeking out behind bandana
+        c.fillStyle = '#2d1f36';
+        c.beginPath();
+        c.ellipse(-2.8, 0, 5.4, 6.4, 0, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = 'rgba(110, 76, 130, 0.52)';
+        c.lineWidth = 1.0;
+        c.beginPath();
+        c.arc(-3.2, -1.2, 4.0, Math.PI * 0.72, Math.PI * 1.28);
+        c.stroke();
+
+        // Softly oval head with warm skin gradient
+        const headGrad = c.createRadialGradient(4.2, -1.5, 1.0, 3.5, 0.4, 6.2);
+        headGrad.addColorStop(0, '#ecc5a2');
+        headGrad.addColorStop(0.65, skinBase);
+        headGrad.addColorStop(1, skinShade);
+        c.fillStyle = headGrad;
+        c.beginPath();
+        c.ellipse(3.5, 0, 5.75, 5.2, 0, 0, Math.PI * 2);
+        c.fill();
+        // Nose bridge cue & gentle warm blush
+        c.fillStyle = '#dfb38c';
+        c.beginPath();
+        c.moveTo(8.4, -1.0); c.lineTo(9.6, 0); c.lineTo(8.4, 1.0); c.closePath();
+        c.fill();
+        c.fillStyle = 'rgba(218, 128, 108, 0.24)';
+        c.beginPath();
+        c.arc(6.6, -2.8, 1.15, 0, Math.PI * 2);
+        c.arc(6.6, 2.8, 1.15, 0, Math.PI * 2);
+        c.fill();
+
+        // Richly patterned folded bandana/headwrap with knot tails
+        c.fillStyle = '#d9694c';
+        c.beginPath();
+        c.ellipse(1.1, 0, 5.9, 5.6, 0, Math.PI * 0.40, Math.PI * 1.60);
+        c.closePath();
+        c.fill();
+        // Golden woven stripe pattern across bandana
+        c.strokeStyle = '#f2ca6b';
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.arc(1.7, 0, 5.3, Math.PI * 0.50, Math.PI * 1.50);
+        c.stroke();
+        c.strokeStyle = '#5ec2b8';
+        c.lineWidth = 0.85;
+        c.beginPath();
+        c.arc(0.4, 0, 4.9, Math.PI * 0.58, Math.PI * 1.42);
+        c.stroke();
+        // Bandana knot & little tails fluttering behind
+        const kWave = onBike ? Math.sin(nowSec * 10.5) * 1.4 : Math.sin(walkPhase) * 0.9;
+        c.fillStyle = '#c45238';
+        c.beginPath();
+        c.arc(-4.6, 0, 1.4, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = '#d9694c';
+        c.lineWidth = 1.6;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(-4.8, -0.5); c.lineTo(-8.2, -2.4 + kWave);
+        c.moveTo(-4.8, 0.5); c.lineTo(-8.4, 2.1 + kWave);
+        c.stroke();
+      }
+
+      // Fishing rod when casting
+      if (casting) {
+        c.strokeStyle = '#543c28';
+        c.lineWidth = 1.9;
+        c.beginPath();
+        c.moveTo(8.8, 4.8);
+        c.lineTo(26.5, 2);
+        c.stroke();
+        c.strokeStyle = 'rgba(218, 186, 130, 0.45)';
+        c.lineWidth = 0.8;
+        c.beginPath();
+        c.moveTo(11, 4.4);
+        c.lineTo(24, 2.4);
+        c.stroke();
+      }
+
+      // Warm campfire rim-light tint when standing beside lit fire at dusk/night
+      if (campGlow > 0.01) {
+        c.fillStyle = `rgba(255, 190, 108, ${campGlow.toFixed(3)})`;
+        c.beginPath();
+        c.ellipse(1.5, 0, 11.5, 12.2, 0, -1.2, 1.2);
+        c.fill();
+      }
+
+      c.restore();
+    }
+
+    function drawBikeAndTrailer(c) {
+      // Hitch bar connecting bike and trailer
+      const hitchX = state.bike.x - Math.cos(state.bike.angle) * 16;
+      const hitchY = state.bike.y - Math.sin(state.bike.angle) * 16;
+      c.strokeStyle = '#2d342f';
+      c.lineWidth = 2.8;
+      c.beginPath();
+      c.moveTo(hitchX, hitchY);
+      c.lineTo(state.trailer.x, state.trailer.y);
+      c.stroke();
+
+      // Upgraded Gear Trailer
+      c.save();
+      c.translate(state.trailer.x, state.trailer.y);
+      c.rotate(state.trailer.angle);
+      // Soft ground shadow
+      c.fillStyle = 'rgba(0,0,0,0.24)';
+      c.beginPath();
+      c.roundRect(-13.5, -8.5, 27, 20, 4);
+      c.fill();
+      // Trailer wheels
+      c.fillStyle = '#1f2420';
+      c.beginPath();
+      c.roundRect(-5.5, -13, 10, 3.6, 1.5);
+      c.roundRect(-5.5, 9.4, 10, 3.6, 1.5);
+      c.fill();
+      // Canvas trailer frame
+      c.fillStyle = '#5c4b3c';
+      c.strokeStyle = '#332920';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.roundRect(-12.5, -9.5, 23, 19, 3);
+      c.fill();
+      c.stroke();
+      // Textured rolled sleeping bag (sage)
+      c.fillStyle = '#759e72';
+      c.beginPath();
+      c.roundRect(-10, -7, 17.5, 6.2, 2.5);
+      c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.16)';
+      c.fillRect(-9, -6, 15.5, 1.5);
+      // Tent roll (warm terracotta-amber)
+      c.fillStyle = '#d48d4a';
+      c.beginPath();
+      c.roundRect(-10, 0.8, 17.5, 6.2, 2.5);
+      c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.16)';
+      c.fillRect(-9, 1.8, 15.5, 1.5);
+      // Leather tie-down straps
+      c.fillStyle = '#3b2b1e';
+      c.fillRect(-6, -9, 2, 18);
+      c.fillRect(3, -9, 2, 18);
+      // Tiny strapped camp mug / lantern accent
+      c.fillStyle = '#d9d3c3';
+      c.beginPath();
+      c.arc(8.5, -5.5, 2.4, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#e8b658';
+      c.beginPath();
+      c.arc(8.5, 5.2, 2.0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      // Upgraded E-Bike
+      c.save();
+      c.translate(state.bike.x, state.bike.y);
+      c.rotate(state.bike.angle);
+      // Shadow
+      c.fillStyle = 'rgba(0,0,0,0.24)';
+      c.beginPath();
+      c.ellipse(0, 2.5, 19, 7.5, 0, 0, Math.PI * 2);
+      c.fill();
+      // Tires & rear fender
+      c.fillStyle = '#1d221e';
+      c.beginPath();
+      c.roundRect(-16.5, -2.8, 11, 5.6, 2);
+      c.roundRect(6.5, -2.8, 11, 5.6, 2);
+      c.fill();
+      // Subtle metallic wheel rim / spoke glint
+      c.strokeStyle = 'rgba(210, 214, 206, 0.45)';
+      c.lineWidth = 0.9;
+      c.beginPath();
+      c.moveTo(-14.5, 0); c.lineTo(-7.5, 0);
+      c.moveTo(8.5, 0); c.lineTo(15.5, 0);
+      c.stroke();
+      // Rear fender
+      c.strokeStyle = '#3f4741';
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(-17.5, 0); c.lineTo(-10, 0);
+      c.stroke();
+      // Frame tubes
+      c.strokeStyle = '#c88c4b';
+      c.lineWidth = 3.6;
+      c.beginPath();
+      c.moveTo(-11, 0);
+      c.lineTo(11, 0);
+      c.stroke();
+      // Downtube battery pack
+      c.fillStyle = '#2d3631';
+      c.beginPath();
+      c.roundRect(-2, -2.6, 9, 5.2, 1.5);
+      c.fill();
+      // Saddle
+      c.fillStyle = '#4a3525';
+      c.beginPath();
+      c.ellipse(-5.5, 0, 3.8, 2.8, 0, 0, Math.PI * 2);
+      c.fill();
+      // Handlebars with dark rubber grips
+      c.strokeStyle = '#d9d4c7';
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(9, -9.5);
+      c.lineTo(9, 9.5);
+      c.stroke();
+      c.strokeStyle = '#262926';
+      c.lineWidth = 3.2;
+      c.beginPath();
+      c.moveTo(9, -9.8); c.lineTo(9, -6.5);
+      c.moveTo(9, 6.5); c.lineTo(9, 9.8);
+      c.stroke();
+      // Front warm lamp housing
+      c.fillStyle = '#363b37';
+      c.fillRect(11.5, -2.2, 3.2, 4.4);
+      c.fillStyle = '#f2da96';
+      c.fillRect(14.3, -1.6, 1.2, 3.2);
+
+      // Soft warm headlight beam at dusk/night
+      if (state.timeOfDay > 0.72 || state.timeOfDay < 0.2) {
+        const grad = c.createRadialGradient(18, 0, 2, 58, 0, 56);
+        grad.addColorStop(0, 'rgba(255, 232, 175, 0.38)');
+        grad.addColorStop(1, 'rgba(255, 232, 175, 0)');
+        c.fillStyle = grad;
+        c.beginPath();
+        c.moveTo(14, -4);
+        c.lineTo(98, -38);
+        c.lineTo(98, 38);
+        c.lineTo(14, 4);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+
+      if (state.onBike) {
+        drawCharacterSprite(c, state.bike.x - 1, state.bike.y, state.bike.angle, state.character, 0, true);
+      }
+    }
+
+    function drawCamp(c, camp, nowSec) {
+      c.save();
+      c.translate(camp.x, camp.y);
+
+      // Tent ground shadow
+      c.fillStyle = 'rgba(0,0,0,0.24)';
+      c.beginPath();
+      c.ellipse(-26, 5, 27, 19, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Guy-lines & stakes
+      c.strokeStyle = 'rgba(235, 226, 204, 0.42)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(-46, 11); c.lineTo(-58, 16);
+      c.moveTo(-10, 11); c.lineTo(2, 16);
+      c.stroke();
+      c.fillStyle = '#52493f';
+      c.beginPath();
+      c.arc(-58, 16, 1.5, 0, Math.PI * 2);
+      c.arc(2, 16, 1.5, 0, Math.PI * 2);
+      c.fill();
+
+      // Tent panels with fabric seam shading
+      c.fillStyle = '#cf8d4c';
+      c.beginPath();
+      c.moveTo(-48, 12);
+      c.lineTo(-28, -21);
+      c.lineTo(-8, 12);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#a46934';
+      c.beginPath();
+      c.moveTo(-28, -21);
+      c.lineTo(-8, 12);
+      c.lineTo(-28, 12);
+      c.closePath();
+      c.fill();
+      // Rainfly ridge highlight
+      c.strokeStyle = '#e8b474';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(-28, -21); c.lineTo(-28, 12);
+      c.stroke();
+      // Tent opening (warm subtle lantern glow inside at dusk/night)
+      const isDark = state.timeOfDay > 0.72 || state.timeOfDay < 0.2;
+      c.fillStyle = isDark ? '#d9a452' : '#2d241c';
+      c.beginPath();
+      c.moveTo(-34, 12);
+      c.lineTo(-28, -3);
+      c.lineTo(-22, 12);
+      c.closePath();
+      c.fill();
+      if (isDark) {
+        const lGrad = c.createRadialGradient(-28, 7, 2, -28, 12, 34);
+        lGrad.addColorStop(0, 'rgba(248, 198, 112, 0.34)');
+        lGrad.addColorStop(1, 'rgba(248, 198, 112, 0)');
+        c.fillStyle = lGrad;
+        c.beginPath();
+        c.arc(-28, 12, 34, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Campfire stone ring
+      const fx = 22;
+      const fy = 12;
+      // Scorched ash pit
+      c.fillStyle = 'rgba(42, 36, 30, 0.78)';
+      c.beginPath();
+      c.ellipse(fx, fy, 11, 9, 0, 0, Math.PI * 2);
+      c.fill();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        c.fillStyle = i % 2 === 0 ? '#8a867d' : '#6e6a62';
+        c.beginPath();
+        c.ellipse(fx + Math.cos(a) * 11.5, fy + Math.sin(a) * 9.5, 3.8, 3.1, a, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Crossed charred logs
+      c.save();
+      c.translate(fx, fy);
+      c.strokeStyle = '#402c1e';
+      c.lineWidth = 3.2;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(-6, -3); c.lineTo(6, 3);
+      c.moveTo(-6, 3); c.lineTo(6, -3);
+      c.stroke();
+      c.restore();
+
+      // Soft warm steady campfire glow, breathing flame tongues, embers & smoke wisps
+      if (camp.fireLit) {
+        const pulse = 1 + Math.sin(nowSec * 3.8) * 0.06;
+        const stokeFactor = camp.stokedTimer > 0 ? 1 + Math.min(1, camp.stokedTimer / 10) * 0.42 : 1;
+        const glowRadius = 96 * pulse * stokeFactor;
+        const glow = c.createRadialGradient(fx, fy, 4, fx, fy, glowRadius);
+        glow.addColorStop(0, camp.stokedTimer > 0 ? 'rgba(250, 182, 92, 0.45)' : 'rgba(242, 165, 82, 0.36)');
+        glow.addColorStop(1, 'rgba(242, 165, 82, 0)');
+        c.fillStyle = glow;
+        c.beginPath();
+        c.arc(fx, fy, glowRadius, 0, Math.PI * 2);
+        c.fill();
+
+        // Warm glowing coals bed
+        c.fillStyle = 'rgba(218, 92, 36, 0.72)';
+        c.beginPath();
+        c.ellipse(fx, fy + 1, 5.5, 3.8, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Layered soft flame tongues
+        const fScale = pulse * (camp.stokedTimer > 0 ? 1.18 : 1);
+        const sway = Math.sin(nowSec * 5.2) * 1.4;
+        c.fillStyle = '#d9692f';
+        c.beginPath();
+        c.moveTo(fx - 6 * fScale, fy + 2);
+        c.quadraticCurveTo(fx - 4 * fScale, fy - 7 * fScale, fx + sway, fy - 11.5 * fScale);
+        c.quadraticCurveTo(fx + 5 * fScale, fy - 6 * fScale, fx + 6 * fScale, fy + 2);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = '#f2be61';
+        c.beginPath();
+        c.moveTo(fx - 3.4 * fScale, fy + 1.5);
+        c.quadraticCurveTo(fx - 1.5 * fScale, fy - 4.5 * fScale, fx + sway * 0.6, fy - 7.5 * fScale);
+        c.quadraticCurveTo(fx + 2.5 * fScale, fy - 3.5 * fScale, fx + 3.4 * fScale, fy + 1.5);
+        c.closePath();
+        c.fill();
+
+        // Gentle translucent smoke wisps drifting upward
+        for (let s = 0; s < 3; s++) {
+          const p = (nowSec * 0.34 + s / 3) % 1;
+          const sx = fx + Math.sin(nowSec * 0.8 + s * 2) * 6 * p;
+          const sy = fy - 12 - p * 34;
+          const sr = 4 + p * 8.5;
+          c.fillStyle = `rgba(218, 214, 206, ${((1 - p) * 0.16).toFixed(3)})`;
+          c.beginPath();
+          c.arc(sx, sy, sr, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        // Gentle floating embers
+        for (let e = 0; e < 4; e++) {
+          const p = (nowSec * 0.55 + e * 0.25) % 1;
+          const ex = fx + Math.sin(nowSec * 2.2 + e * 3.1) * 7 * p;
+          const ey = fy - 8 - p * 28;
+          c.fillStyle = `rgba(255, 214, 118, ${((1 - p) * 0.72).toFixed(3)})`;
+          c.beginPath();
+          c.arc(ex, ey, 1.3 * (1 - p * 0.5), 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      c.restore();
+    }
+
+    function drawStrayCat(c, cat, nowSec) {
+      c.save();
+      c.translate(cat.x, cat.y);
+
+      // Soft ground shadow
+      c.fillStyle = 'rgba(0, 0, 0, 0.20)';
+      c.beginPath();
+      c.ellipse(0, 3.2, 12.5, 8.2, 0, 0, Math.PI * 2);
+      c.fill();
+
+      const earFlick = Math.sin(nowSec * 2.8) > 0.92 ? 0.18 : 0;
+      const isBlinking = Math.sin(nowSec * 0.85) > 0.96;
+
+      if (cat.state === 'napping') {
+        // Gentle breathing curled-up ginger-peach tabby
+        const breath = 1 + Math.sin(nowSec * 2.1) * 0.04;
+        c.save();
+        c.scale(breath, breath);
+        // Body
+        c.fillStyle = '#d99357';
+        c.beginPath();
+        c.ellipse(0, 0, 11.4, 8.8, 0.2, 0, Math.PI * 2);
+        c.fill();
+        // Soft cream chest/belly
+        c.fillStyle = '#f5e4ca';
+        c.beginPath();
+        c.ellipse(2.2, 1.8, 5.8, 4.1, 0, 0, Math.PI * 2);
+        c.fill();
+        // Mackerel tabby stripes
+        c.strokeStyle = '#9c5c2e';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(-2.5, -1, 6.2, 0.5, 2.2);
+        c.moveTo(-4, -5); c.lineTo(-1, -1.8);
+        c.moveTo(0, -6); c.lineTo(2, -2.5);
+        c.stroke();
+        // Ringed curled tail
+        const tailSway = Math.sin(cat.tailPhase * 0.4) * 1.1;
+        c.strokeStyle = '#d99357';
+        c.lineWidth = 3.2;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.arc(-1, 2, 8.8 + tailSway * 0.2, 0.2, 2.55);
+        c.stroke();
+        // Head
+        c.fillStyle = '#e3a166';
+        c.beginPath();
+        c.arc(6.2, -1, 5.4, 0, Math.PI * 2);
+        c.fill();
+        // Cream muzzle
+        c.fillStyle = '#f7e9d4';
+        c.beginPath();
+        c.ellipse(8.8, -0.4, 2.2, 1.8, 0, 0, Math.PI * 2);
+        c.fill();
+        // Pointed ears with pink inner triangles
+        c.fillStyle = '#bf753c';
+        c.beginPath();
+        c.moveTo(4.2, -4.8); c.lineTo(6.4, -8.8); c.lineTo(8.4, -4.2); c.closePath();
+        c.fill();
+        c.fillStyle = '#e8b3b0';
+        c.beginPath();
+        c.moveTo(5.1, -4.8); c.lineTo(6.4, -7.4); c.lineTo(7.4, -4.6); c.closePath();
+        c.fill();
+        // Peaceful closed crescent sleeping eyes
+        c.strokeStyle = '#473020';
+        c.lineWidth = 1.1;
+        c.beginPath();
+        c.arc(7.8, -2.1, 1.1, 0.2, Math.PI - 0.2);
+        c.stroke();
+        // Delicate whiskers
+        c.strokeStyle = 'rgba(248, 240, 228, 0.65)';
+        c.lineWidth = 0.6;
+        c.beginPath();
+        c.moveTo(9.5, -0.5); c.lineTo(13, -1.8);
+        c.moveTo(9.5, 0.2); c.lineTo(13.2, 0.8);
+        c.stroke();
+        c.restore();
+      } else {
+        c.rotate(cat.angle);
+        // Paws
+        if (cat.state === 'approaching' || cat.state === 'leaving') {
+          const swing = Math.sin(cat.walkPhase) * 3.2;
+          c.fillStyle = '#f5e4ca';
+          c.beginPath();
+          c.arc(5 + swing, -4.2, 2.3, 0, Math.PI * 2);
+          c.arc(5 - swing, 4.2, 2.3, 0, Math.PI * 2);
+          c.arc(-5 - swing, -4.2, 2.3, 0, Math.PI * 2);
+          c.arc(-5 + swing, 4.2, 2.3, 0, Math.PI * 2);
+          c.fill();
+        }
+        // Ringed waving tail
+        const sway = Math.sin(cat.tailPhase) * 4.8;
+        c.strokeStyle = '#d99357';
+        c.lineWidth = 3.2;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(-8, 0);
+        c.quadraticCurveTo(-15, sway * 0.55, -18.5, sway);
+        c.stroke();
+        c.strokeStyle = '#9c5c2e';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(-13, sway * 0.35 - 1.2); c.lineTo(-13, sway * 0.35 + 1.2);
+        c.moveTo(-16.5, sway * 0.78 - 1.1); c.lineTo(-16.5, sway * 0.78 + 1.1);
+        c.stroke();
+
+        // Warm tabby body
+        c.fillStyle = '#d99357';
+        c.beginPath();
+        c.ellipse(0, 0, 9.8, 6.2, 0, 0, Math.PI * 2);
+        c.fill();
+        // Mackerel stripes
+        c.strokeStyle = '#9c5c2e';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(-4, -4.6); c.lineTo(-4, 4.6);
+        c.moveTo(0.2, -5.2); c.lineTo(0.2, 5.2);
+        c.moveTo(3.8, -4.4); c.lineTo(3.8, 4.4);
+        c.stroke();
+
+        // Head
+        c.fillStyle = '#e6a86e';
+        c.beginPath();
+        c.arc(8.6, 0, 5.5, 0, Math.PI * 2);
+        c.fill();
+        // Cream muzzle
+        c.fillStyle = '#f7e9d4';
+        c.beginPath();
+        c.ellipse(11.6, 0, 2.5, 2.4, 0, 0, Math.PI * 2);
+        c.fill();
+        // Pointed ears with inner pink triangles & occasional flick
+        c.save();
+        c.translate(8.2, 0);
+        c.rotate(earFlick);
+        c.fillStyle = '#c4793e';
+        c.beginPath();
+        c.moveTo(-1.8, -4); c.lineTo(0.8, -8.2); c.lineTo(2.6, -3.5); c.closePath();
+        c.moveTo(-1.8, 4); c.lineTo(0.8, 8.2); c.lineTo(2.6, 3.5); c.closePath();
+        c.fill();
+        c.fillStyle = '#e8b3b0';
+        c.beginPath();
+        c.moveTo(-0.8, -4.2); c.lineTo(0.6, -6.9); c.lineTo(1.7, -3.9); c.closePath();
+        c.moveTo(-0.8, 4.2); c.lineTo(0.6, 6.9); c.lineTo(1.7, 3.9); c.closePath();
+        c.fill();
+        c.restore();
+
+        // Eyes (blink naturally)
+        if (isBlinking) {
+          c.strokeStyle = '#3b2819';
+          c.lineWidth = 1;
+          c.beginPath();
+          c.moveTo(9.8, -2.6); c.lineTo(9.8, -1.2);
+          c.moveTo(9.8, 1.2); c.lineTo(9.8, 2.6);
+          c.stroke();
+        } else {
+          c.fillStyle = '#2d4a35';
+          c.beginPath();
+          c.arc(10.2, -2, 1.0, 0, Math.PI * 2);
+          c.arc(10.2, 2, 1.0, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#ffffff';
+          c.beginPath();
+          c.arc(10.5, -2.3, 0.35, 0, Math.PI * 2);
+          c.arc(10.5, 1.7, 0.35, 0, Math.PI * 2);
+          c.fill();
+        }
+        // Tiny pink nose & whiskers
+        c.fillStyle = '#de8f96';
+        c.beginPath();
+        c.arc(13.2, 0, 0.75, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = 'rgba(248, 240, 228, 0.6)';
+        c.lineWidth = 0.6;
+        c.beginPath();
+        c.moveTo(12.2, -1.4); c.lineTo(15.2, -3.6);
+        c.moveTo(12.2, 1.4); c.lineTo(15.2, 3.6);
+        c.stroke();
+      }
+      c.restore();
+
+      if (cat.state === 'waiting') {
+        const bob = Math.sin(nowSec * 2.2) * 2.5;
+        c.save();
+        c.fillStyle = 'rgba(27, 36, 30, 0.80)';
+        c.strokeStyle = 'rgba(217, 149, 82, 0.45)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.arc(cat.x, cat.y - 23 + bob, 11.5, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+        c.font = '12px sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('🐟', cat.x, cat.y - 22.5 + bob);
+        c.restore();
+      }
+    }
+
+    function drawDayNightOverlay(w, h) {
+      const t = state.timeOfDay;
+      let tint = 'rgba(0,0,0,0)';
+      if (t > 0.66 && t <= 0.80) {
+        // Warm gentle Golden Hour wash
+        const f = Math.sin(((t - 0.66) / 0.14) * Math.PI);
+        tint = `rgba(214, 134, 66, ${(f * 0.16).toFixed(3)})`;
+      } else if (t > 0.80 && t <= 0.88) {
+        // Soft dusk transition
+        const f = (t - 0.80) / 0.08;
+        tint = `rgba(56, 42, 62, ${(f * 0.28).toFixed(3)})`;
+      } else if (t > 0.88 || t < 0.18) {
+        // Calm starlight indigo night (never flashing, easy on the eyes)
+        const alpha = t > 0.88
+          ? Math.min(0.42, 0.28 + ((t - 0.88) / 0.12) * 0.14)
+          : Math.max(0, (0.18 - t) / 0.18 * 0.38);
+        tint = `rgba(18, 28, 48, ${alpha.toFixed(3)})`;
+      }
+      ctx.fillStyle = tint;
+      ctx.fillRect(0, 0, w, h);
+
+      // Gentle vignette framing for cozy cinematic depth
+      const vGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      vGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      vGrad.addColorStop(1, 'rgba(12, 18, 14, 0.26)');
+      ctx.fillStyle = vGrad;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    function render() {
+      if (!gfxCache.ready) buildGroundPatterns();
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const nowSec = performance.now() * 0.001;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.save();
+      const camX = Math.round(state.camera.x - w / 2);
+      const camY = Math.round(state.camera.y - h / 2);
+      ctx.translate(-camX, -camY);
+
+      // 1. Base Meadow textured ground
+      ctx.fillStyle = gfxCache.meadowPattern || '#536f4b';
+      ctx.fillRect(Math.max(0, camX - 20), Math.max(0, camY - 20), w + 40, h + 40);
+
+      // 2. Soft Biome Ground Regions (textured + feathered)
+      // Whispering Pines (top-left)
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(540, 520, 740, 580, 0, 0, Math.PI * 2);
+      ctx.fillStyle = gfxCache.pinePattern || '#415943';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(65, 89, 67, 0.35)';
+      ctx.lineWidth = 44;
+      ctx.stroke();
+      ctx.restore();
+
+      // Amber Ridge (bottom-right)
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(2150, 1650, 720, 560, 0, 0, Math.PI * 2);
+      ctx.fillStyle = gfxCache.amberPattern || '#6b6d47';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(107, 109, 71, 0.35)';
+      ctx.lineWidth = 44;
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Feathered Dirt Trail Loop with fine pebble grit
+      ctx.save();
+      ctx.lineCap = 'round';
+      // Soft grassy outer fade
+      ctx.strokeStyle = 'rgba(104, 92, 66, 0.42)';
+      ctx.lineWidth = 54;
+      ctx.beginPath();
+      ctx.ellipse(TRAIL.cx, TRAIL.cy, TRAIL.rx, TRAIL.ry, TRAIL.rot, 0, Math.PI * 2);
+      ctx.stroke();
+      // Main dirt bed
+      ctx.strokeStyle = '#7e6c52';
+      ctx.lineWidth = 38;
+      ctx.beginPath();
+      ctx.ellipse(TRAIL.cx, TRAIL.cy, TRAIL.rx, TRAIL.ry, TRAIL.rot, 0, Math.PI * 2);
+      ctx.stroke();
+      // Sun-worn lighter center track
+      ctx.strokeStyle = 'rgba(164, 146, 114, 0.55)';
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.ellipse(TRAIL.cx, TRAIL.cy, TRAIL.rx, TRAIL.ry, TRAIL.rot, 0, Math.PI * 2);
+      ctx.stroke();
+      // Dashed subtle gravel texture
+      ctx.setLineDash([3, 19]);
+      ctx.strokeStyle = 'rgba(92, 78, 58, 0.35)';
+      ctx.lineWidth = 22;
+      ctx.beginPath();
+      ctx.ellipse(TRAIL.cx, TRAIL.cy, TRAIL.rx, TRAIL.ry, TRAIL.rot, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. Organic Lakes & Shorelines
+      drawLakes(ctx, camX, camY, w, h, nowSec);
+
+      // 5. Rocks (viewport culled)
+      const pad = 60;
+      for (const rock of worldProps.rocks) {
+        if (rock.x < camX - pad || rock.x > camX + w + pad || rock.y < camY - pad || rock.y > camY + h + pad) continue;
+        drawRock(ctx, rock);
+      }
+
+      // 6. Gatherable Fallen Firewood Piles (viewport culled)
+      for (const wnode of worldProps.woodNodes) {
+        if (!wnode.available) continue;
+        if (wnode.x < camX - pad || wnode.x > camX + w + pad || wnode.y < camY - pad || wnode.y > camY + h + pad) continue;
+        drawFirewood(ctx, wnode);
+      }
+
+      // 7. Forage Nodes (viewport culled)
+      for (const node of worldProps.forageNodes) {
+        if (!node.available) continue;
+        if (node.x < camX - pad || node.x > camX + w + pad || node.y < camY - pad || node.y > camY + h + pad) continue;
+        drawForageNode(ctx, node, nowSec);
+      }
+
+      // 8. Woodland Snares / Traps
+      for (const trap of state.traps) {
+        ctx.strokeStyle = trap.ready ? '#e6b15c' : '#8f7d63';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(trap.x, trap.y, 8, 0, Math.PI * 2);
+        ctx.stroke();
+        if (trap.ready) {
+          ctx.fillStyle = '#e0cfb3';
+          ctx.beginPath();
+          ctx.arc(trap.x, trap.y, 4.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 9. Ambient Rabbits (viewport culled)
+      for (const r of worldProps.rabbits) {
+        if (r.x < camX - pad || r.x > camX + w + pad || r.y < camY - pad || r.y > camY + h + pad) continue;
+        drawRabbit(ctx, r, nowSec);
+      }
+
+      // 10. Camp (Tent + Fire)
+      if (state.camp) {
+        drawCamp(ctx, state.camp, nowSec);
+      }
+
+      // 11. E-Bike & Trailer
+      drawBikeAndTrailer(ctx);
+
+      // 12. Camper on foot
+      if (!state.onBike) {
+        drawCharacterSprite(ctx, state.player.x, state.player.y, state.player.angle, state.character, state.player.walkPhase, false);
+      }
+
+      // 13. Friendly Stray Camp Cat & Heart Particles
+      if (state.cat.active) {
+        drawStrayCat(ctx, state.cat, nowSec);
+      }
+      for (const hp of state.hearts) {
+        const alpha = Math.max(0, 1 - hp.life / hp.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.9;
+        ctx.fillStyle = '#e07a68';
+        ctx.font = '14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('♥', hp.x, hp.y);
+        ctx.restore();
+      }
+
+      // 14. Fishing Line & Bobber
+      if (state.fishing.active) {
+        const rodTipX = state.player.x + Math.cos(state.player.angle) * 24;
+        const rodTipY = state.player.y + Math.sin(state.player.angle) * 24;
+        ctx.strokeStyle = 'rgba(235, 232, 222, 0.78)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(rodTipX, rodTipY);
+        ctx.lineTo(state.fishing.bobberX, state.fishing.bobberY);
+        ctx.stroke();
+
+        const bob = state.fishing.biting ? Math.sin(nowSec * 15) * 3 : Math.sin(nowSec * 2.5) * 0.8;
+        ctx.fillStyle = '#d9634c';
+        ctx.beginPath();
+        ctx.arc(state.fishing.bobberX, state.fishing.bobberY + bob, 4.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f2ede1';
+        ctx.beginPath();
+        ctx.arc(state.fishing.bobberX - 1.2, state.fishing.bobberY + bob - 1.2, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        if (state.fishing.biting) {
+          ctx.strokeStyle = 'rgba(240, 248, 250, 0.68)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(state.fishing.bobberX, state.fishing.bobberY, 11 + Math.sin(nowSec * 9) * 3, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // 15. Trees (viewport culled & sorted by Y for cozy overlapping canopy depth)
+      const visibleTrees = [];
+      const tPad = 90;
+      for (const tree of worldProps.trees) {
+        if (tree.x < camX - tPad || tree.x > camX + w + tPad || tree.y < camY - tPad || tree.y > camY + h + tPad) continue;
+        visibleTrees.push(tree);
+      }
+      visibleTrees.sort((a, b) => a.y - b.y);
+      for (const tree of visibleTrees) {
+        drawTree(ctx, tree, nowSec);
+      }
+
+      // 16. Gentle Dusk/Night Fireflies
+      if (state.timeOfDay > 0.74 || state.timeOfDay < 0.16) {
+        for (const f of worldProps.fireflies) {
+          const fx = f.x + Math.sin(nowSec + f.phase) * 8;
+          const fy = f.y + Math.cos(nowSec * 0.8 + f.phase) * 8;
+          if (fx < camX - 20 || fx > camX + w + 20 || fy < camY - 20 || fy > camY + h + 20) continue;
+          const glow = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(nowSec * f.speed + f.phase));
+          ctx.fillStyle = `rgba(235, 222, 130, ${(glow * 0.25).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(248, 236, 152, ${glow.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+
+      // Soft Day/Night Tint & Vignette
+      drawDayNightOverlay(w, h);
+    }
+
+    function renderCharacterPreviews() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      ['dude', 'dudette', 'glorious'].forEach(id => {
+        const pc = document.getElementById('preview-' + id);
+        if (!pc) return;
+        // High-DPI crisp backing store while keeping 68px CSS size
+        const logicalSize = 68;
+        pc.width = Math.round(logicalSize * dpr);
+        pc.height = Math.round(logicalSize * dpr);
+        const pctx = pc.getContext('2d');
+        pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        pctx.clearRect(0, 0, logicalSize, logicalSize);
+
+        // Cozy warm woodland backdrop inside preview circle
+        const bg = pctx.createRadialGradient(34, 26, 6, 34, 34, 36);
+        bg.addColorStop(0, '#45614a');
+        bg.addColorStop(0.7, '#28382b');
+        bg.addColorStop(1, '#18211b');
+        pctx.fillStyle = bg;
+        pctx.fillRect(0, 0, logicalSize, logicalSize);
+
+        // Crisp subtle rim ring
+        pctx.strokeStyle = 'rgba(226, 210, 178, 0.14)';
+        pctx.lineWidth = 1;
+        pctx.beginPath();
+        pctx.arc(34, 34, 32.5, 0, Math.PI * 2);
+        pctx.stroke();
+
+        pctx.save();
+        pctx.translate(34, 35.5);
+        pctx.scale(1.92, 1.92);
+        drawCharacterSprite(pctx, 0, 0, -Math.PI / 2, id, 0, false, true);
+        pctx.restore();
+      });
+    }
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // =========================================================================
+    // MAIN LOOP & INITIALIZATION
+    // =========================================================================
+    let lastTime = 0;
+    function gameLoop(ts) {
+      const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+      lastTime = ts;
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = function () {
+      resizeCanvas();
+      generateWorld();
+      renderCharacterPreviews();
+      refreshTitleSaveUI();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
