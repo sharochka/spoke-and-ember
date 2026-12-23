@@ -1,5 +1,7 @@
 # Spoke & Ember
 
+![Spoke & Ember — a cozy campsite by the lake, tent pitched, fire going, cat nearby](campsite.webp)
+
 A cozy camping sandbox game made by Illya (Gemini) for Sharar.
 
 Fish, catch a rabbit, forage herbs and berries, then cook dinner over the fire:
